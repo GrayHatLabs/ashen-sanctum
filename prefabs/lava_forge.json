@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "name": "lava_forge",
+  "themes": [
+    "sanctum",
+    "foundry",
+    "choir",
+    "archive",
+    "clock",
+    "unfinished"
+  ],
+  "weight": 1.0,
+  "max": 1,
+  "turn": true,
+  "tiles": [
+    "..%..%..",
+    ".%%..%%.",
+    "...e....",
+    ".%%..%%.",
+    "..%..%.."
+  ],
+  "props": []
+}

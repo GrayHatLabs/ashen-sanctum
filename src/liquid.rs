@@ -34,6 +34,8 @@ pub fn place(lv: &mut Level, seed: u64) {
     avoid.extend(lv.portals.iter().map(|p| (p.x, p.y, 5.0)));
     avoid.extend(lv.npcs.iter().map(|n| (n.x, n.y, 5.0)));
     avoid.extend(lv.mobs.iter().filter(|m| m.boss).map(|m| (m.x, m.y, crate::world::ARENA_R as f32 + 3.0)));
+    // Prefab rooms stay as they were drawn (prefab.rs).
+    avoid.extend(lv.prefab_rooms.iter().map(|r| (r.x as f32 + r.w as f32 * 0.5, r.y as f32 + r.h as f32 * 0.5, r.w.max(r.h) as f32 * 0.75)));
     let big = lv.id.overland();
     let mut made = 0;
     for tries in 0..600 {

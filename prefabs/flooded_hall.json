@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "flooded_hall",
+  "themes": [
+    "warrens",
+    "catacombs",
+    "mines",
+    "icecaves",
+    "chapel",
+    "gallows",
+    "barrow",
+    "wreck",
+    "reef",
+    "trench",
+    "drowned",
+    "toadwarren"
+  ],
+  "weight": 1.0,
+  "max": 1,
+  "turn": true,
+  "tiles": [
+    "........",
+    ".~~..~~.",
+    ".~~p.~~.",
+    ".~~..~~.",
+    "........"
+  ],
+  "props": []
+}

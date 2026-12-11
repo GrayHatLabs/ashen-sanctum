@@ -785,6 +785,8 @@ pub struct Game {
     pub(crate) tide_t: f32,
     /// Side content (side.rs): this level's shrines, and seconds until the next event out in the wilds.
     pub(crate) shrines: Vec<crate::side::Shrine>,
+    /// This level's prefab rooms (prefab.rs), for the snapshots and the editor's preview.
+    pub(crate) prefab_rooms: Vec<crate::dungeon::Room>,
     pub(crate) event_cd: f32,
     /// The Ember Wyrm (dragon.rs): noise toward waking it, whether you were in its lair last tick, casts seen.
     pub(crate) wyrm_noise: f32,
@@ -972,6 +974,7 @@ impl Game {
             whip_combo_t: 0.0,
             tide_t: 0.0,
             shrines: vec![],
+            prefab_rooms: vec![],
             event_cd: 60.0,
             wyrm_noise: 0.0,
             wyrm_in: false,
@@ -1078,6 +1081,8 @@ impl Game {
             shrines: std::mem::take(&mut self.shrines),
             safe: self.safe.take(),
             start: self.start,
+            prefab_rooms: std::mem::take(&mut self.prefab_rooms),
+            prefab_ranks: vec![],
         }
     }
 
@@ -1095,6 +1100,7 @@ impl Game {
         self.portals = lv.portals;
         self.npcs = lv.npcs;
         self.shrines = lv.shrines;
+        self.prefab_rooms = lv.prefab_rooms;
         self.safe = lv.safe;
         self.start = lv.start;
         if lv.id.town() {
@@ -4702,7 +4708,7 @@ mod tests {
         // Somewhere with open floor around (the fights below happen east of you), away from the stairs.
         let open = |g: &Game, x: f32, y: f32| (-2..=8).all(|dx| (-2..=2).all(|dy| !g.d.blocked(x + dx as f32, y + dy as f32, 0.45)));
         let (sx, sy) = (g.p.x, g.p.y);
-        'find: for r in 0..30 {
+        'find: for r in 0..72 {
             for dy in -r..=r {
                 for dx in -r..=r {
                     let (x, y) = (sx.floor() + dx as f32 + 0.5, sy.floor() + dy as f32 + 0.5);

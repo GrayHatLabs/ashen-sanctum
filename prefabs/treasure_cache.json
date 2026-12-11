@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "treasure_cache",
+  "themes": [],
+  "weight": 0.7,
+  "max": 1,
+  "turn": true,
+  "tiles": [
+    "######",
+    "#g.b.#",
+    "#....#",
+    "####.#",
+    "..p...",
+    "......"
+  ],
+  "props": []
+}

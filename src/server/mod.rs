@@ -763,7 +763,7 @@ clvl=1
         // One session per account: logging in again pushes out the older one (a dropped connection gets back in).
         assert!(matches!(probe.ask(&ToServer::Login { name: "rowan".into(), password: "a long password".into() }), Ok(FromServer::LoggedIn { .. })));
         assert!(a.ask(&ToServer::Heroes).is_err(), "the older session was closed");
-        let mut a = probe;
+        let a = probe;
         // Rowan makes a game; Ada sees it and joins.
         let (link_a, made) = a.enter(&ToServer::CreateGame { name: "CRYPT RUN".into(), password: "pw".into(), hero: 0 }).map_err(|e| e.1).expect("made a game");
         assert_eq!(link_a.you, 0, "the maker leads");

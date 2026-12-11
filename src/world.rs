@@ -949,6 +949,10 @@ pub struct Level {
     pub safe: Option<(f32, f32, f32, f32)>,
     /// Where you wake up / arrive when there's no matching portal (town square on the overworld).
     pub start: (f32, f32),
+    /// Rooms filled from a prefab (prefab.rs): later passes leave them as designed.
+    pub prefab_rooms: Vec<Room>,
+    /// Prefab champion packs and elites still to be made (x, y, elite?): prefab::promote, in build_for.
+    pub prefab_ranks: Vec<(f32, f32, bool)>,
 }
 
 impl Level {
@@ -970,6 +974,8 @@ impl Level {
             shrines: vec![],
             safe: None,
             start: (0.0, 0.0),
+            prefab_rooms: vec![],
+            prefab_ranks: vec![],
         }
     }
 
@@ -1029,6 +1035,7 @@ pub fn build_for(id: LevelId, seed: u64, difficulty: u8, players: u8) -> Level {
     if made {
         crate::liquid::place(&mut lv, seed);
     }
+    crate::prefab::promote(&mut lv, seed);
     add_elites(&mut lv, seed);
     // Shrines, super uniques and lore pages (side.rs).
     crate::side::place(&mut lv, seed);
@@ -2606,6 +2613,10 @@ fn boss_arena(lv: &mut Level, act: usize, (ex, ey): (i32, i32), rng: &mut Rng) -
 
 /// One floor of a dungeon: stairs up in the first room, stairs down (or the boss)
 /// in the last, monster packs in between.
+/// How many rooms of a dungeon floor may be prefabs, and the chance for each.
+const PREFABS_PER_FLOOR: u32 = 4;
+const PREFAB_CHANCE: f32 = 0.4;
+
 pub fn dungeon_floor(k: usize, floor: usize, seed: u64) -> Level {
     let def = &DUNGEONS[k];
     let mut rng = Rng::new(seed ^ ((k as u64 + 1) * 7919 + floor as u64 * 104_729));
@@ -2635,7 +2646,29 @@ pub fn dungeon_floor(k: usize, floor: usize, seed: u64) -> Level {
         lv.props.push(Prop::stairs(PropKind::StairsDown, ex, ey));
     }
     let rooms_with_mobs = rooms.len() - if last { 1 } else { 0 };
-    for r in rooms.iter().take(rooms_with_mobs).skip(1) {
+    // Hand-made pieces (prefab.rs, docs/PREFABS_PLAN.md): some rooms are filled from a prefab, which brings its
+    // own monsters and treasure. Their own stream of chance, so the rest of the floor rolls as before.
+    let mut prng = Rng::new(seed ^ ((k as u64 + 1) * 0x51f1_7a3d + floor as u64 * 0x2f0b));
+    let fill = crate::prefab::Fill { act: def.act, monsters: def.monsters, tier, floor };
+    let mut used: Vec<(String, u32)> = vec![];
+    let mut made = vec![false; rooms.len()];
+    for (i, r) in rooms.iter().enumerate().take(rooms_with_mobs).skip(1) {
+        if used.iter().map(|u| u.1).sum::<u32>() >= PREFABS_PER_FLOOR || !prng.chance(PREFAB_CHANCE) {
+            continue;
+        }
+        if let Some((p, o)) = crate::prefab::pick(def.theme, r, &used, &mut prng) {
+            crate::prefab::stamp(&mut lv, *r, p, o, &fill, &mut prng);
+            match used.iter_mut().find(|u| u.0 == p.name) {
+                Some(u) => u.1 += 1,
+                None => used.push((p.name.clone(), 1)),
+            }
+            made[i] = true;
+        }
+    }
+    for (i, r) in rooms.iter().enumerate().take(rooms_with_mobs).skip(1) {
+        if made[i] {
+            continue;
+        }
         let n = rng.range(2, 5) + floor as i32;
         let main = def.monsters[rng.range(0, def.monsters.len() as i32) as usize];
         for _ in 0..n {

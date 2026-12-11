@@ -4,7 +4,7 @@ The user, 2026-10-09: random maps and the level editor shouldn't fight each othe
 Diablo 2 way. You design rooms, camps, boss arenas and set pieces in the level editor; the game stitches them
 into each map at random. Every playthrough stays different, but what you meet is hand-designed.
 
-Status: **planned.** Built in phases, with a review after each.
+Status: **phase 1 built (2026-12-10, branch `prefabs`), waiting for review.** Built in phases, with a review after each.
 
 ## How it works today
 
@@ -65,3 +65,29 @@ Files live in `prefabs/<act>/` and are built into the game like levels are (`bui
 
 - Should some prefabs be guaranteed per act (a set piece you always meet once), or all purely random?
 - Should Act 7's surges be allowed to reshape prefab rooms, or should prefabs count as stilled ground?
+
+## Phase 1: built (2026-12-10)
+
+`src/prefab.rs`, six starter prefabs in `prefabs/`, embedded by `build.rs` (a `prefabs/` folder where the game
+runs, or `$ASHEN_PREFABS`, adds to them or replaces one of the same name; no rebuild needed).
+
+- **Connectors, simplified for rooms:** a prefab fills the middle of a room and leaves the room's outer ring of
+  floor alone. Every corridor joins a room at its edge, so the ring links them all, and a prefab can't seal
+  anything off. Loading refuses a prefab whose open ground doesn't reach its own edge. Real connectors wait
+  for phase 3 (overland points of interest), where there is no ring.
+- **Format** (version 1): `name`, `themes` (empty: any dungeon), `weight`, `max` per floor, `turn` (8 ways:
+  four turns times a mirror), `tiles` (2-16 a side) and `props` (by art name on `o` cells). Tiles: `.` floor,
+  `#` wall, `~` water, `%` lava, `d` the act's own scenery (gravestones, ice crystals, cog piles, coral,
+  angel statues...), `o` under a prop. Markers: `p` pack, `c` champion pack, `e` elite + minions, `s` shrine,
+  `b` breakables, `g` loot pile (gold, maybe a potion). The plan's *light* marker is left out (the game has
+  no lights to place); *boss* waits for phase 3's arenas.
+- **Generator:** dungeon floors only. Each room but the first and last has a 40% chance of a prefab that suits
+  the theme and fits inside its ring, at most 4 per floor, picked by weight, turned at random. Prefab rooms
+  skip the random pack, breakables and pools. Prefab champions and elites are promoted in `build_for` with the
+  level's other elites, so a level file exported from a generated map stays plain.
+- **Starter set:** `pillar_hall` (champions), `statue_rows` (the act's scenery), `shrine_alcove`,
+  `flooded_hall` (wet dungeons), `lava_forge` (hot dungeons, an elite), `treasure_cache` (guarded loot).
+- **Checks:** every prefab, every way round, in the smallest room it fits: the ring and all open ground stay
+  reachable, monsters and loot stand on open ground, props stay off the ring. Bad files are refused (and
+  reported on the console). The 200-seed map sweep (`MAPCHECK_SEEDS=200`, about 75,000 maps) passes.
+- **Snapshots:** `prefab_0`, `_3`, `_8`, `_12`, `_17`, `_20` (the first prefab room in six dungeons).

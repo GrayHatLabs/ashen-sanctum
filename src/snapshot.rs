@@ -1421,6 +1421,21 @@ fn staged(d: &str, h: i32, scr: &mut Screen) {
             idle(&mut g, 20);
             save(&mut g, scr, "area_exit");
         }
+        // Prefab rooms (prefab.rs): the first one on each of a few dungeons, from its doorway.
+        for k in [0usize, 3, 8, 12, 17, 20] {
+            let found = (0..DUNGEONS[k].floors).find_map(|f| {
+                g.debug_goto(LevelId::Dungeon(k, f));
+                g.prefab_rooms.first().copied()
+            });
+            if let Some(r) = found {
+                (g.p.x, g.p.y) = (r.x as f32 + 0.5, (r.y + r.h / 2) as f32 + 0.5);
+                g.banner_t = 0.0;
+                g.message = None;
+                g.notice = None;
+                idle(&mut g, 2);
+                save(&mut g, scr, &format!("prefab_{k}"));
+            }
+        }
         // Co-op (party.rs): three allies beside you in the wilds, monsters coming.
         g.debug_goto(LevelId::Area(0, 1));
         for (n, c) in [crate::skills::Class::Valkyrie, crate::skills::Class::Druid, crate::skills::Class::Inventor].into_iter().enumerate() {

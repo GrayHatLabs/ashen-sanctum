@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "shrine_alcove",
+  "themes": [],
+  "weight": 0.6,
+  "max": 1,
+  "turn": true,
+  "tiles": [
+    "#####",
+    "#.s.#",
+    "#...#",
+    "#.g.#",
+    "##.##"
+  ],
+  "props": []
+}

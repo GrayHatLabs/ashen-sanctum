@@ -75,6 +75,12 @@ pub fn roll_loot(rng: &mut Rng) -> Loot {
 
 // ------------------------------------------------------------------ placement
 
+/// One breakable at (x, y) (a prefab's `b` marker: prefab.rs).
+pub fn spawn(lv: &mut Level, x: f32, y: f32, act: u8, rng: &mut Rng) {
+    let k = pick_kind(rng);
+    lv.mobs.push(new_prop(k, x, y, act, rng));
+}
+
 fn new_prop(kind: Kind, x: f32, y: f32, act: u8, rng: &mut Rng) -> Mob {
     let mut m = Mob::new(kind, x, y, 1.0, rng);
     m.form = act;
@@ -115,7 +121,9 @@ pub fn place(lv: &mut Level, seed: u64) {
         LevelId::Dungeon(..) => {
             let rooms = lv.d.rooms.clone();
             for r in rooms.iter().skip(1) {
-                if !rng.chance(0.35) {
+                // A prefab room has the breakables it was drawn with.
+                let prefab = lv.prefab_rooms.iter().any(|p| (p.x, p.y, p.w, p.h) == (r.x, r.y, r.w, r.h));
+                if !rng.chance(0.35) || prefab {
                     continue;
                 }
                 // A spot along one wall of the room, then a few more around it.

@@ -15,6 +15,7 @@ mod items;
 mod levels;
 mod liquid;
 mod party;
+mod prefab;
 mod net;
 mod online;
 mod lobby_ui;

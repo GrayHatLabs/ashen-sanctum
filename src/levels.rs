@@ -197,6 +197,16 @@ pub fn id_from_name(name: &str) -> Option<LevelId> {
     all_ids().into_iter().find(|id| file_name(*id) == stem)
 }
 
+/// A theme by its file name (`crypt`, `foundry`...), for prefab files.
+pub fn theme_named(s: &str) -> Option<Theme> {
+    THEMES.iter().find(|t| t.0 == s).map(|t| t.1)
+}
+
+/// A prop by its art name (`gravestone`, `cog_pile`...), for prefab files.
+pub fn prop_named(s: &str) -> Option<PropKind> {
+    PROPS.iter().copied().find(|k| k.art() == s)
+}
+
 const THEMES: [(&str, Theme); 34] = [
     ("overworld", Theme::Overworld),
     ("crypt", Theme::Crypt),

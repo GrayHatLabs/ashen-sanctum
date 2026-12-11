@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "statue_rows",
+  "themes": [],
+  "weight": 1.0,
+  "max": 2,
+  "turn": true,
+  "tiles": [
+    "d.d.d.d",
+    ".......",
+    "d.d.d.d",
+    "...p...",
+    "d.d.d.d",
+    ".......",
+    "d.d.d.d"
+  ],
+  "props": []
+}
