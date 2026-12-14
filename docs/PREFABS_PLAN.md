@@ -4,7 +4,8 @@ The user, 2026-10-09: random maps and the level editor shouldn't fight each othe
 Diablo 2 way. You design rooms, camps, boss arenas and set pieces in the level editor; the game stitches them
 into each map at random. Every playthrough stays different, but what you meet is hand-designed.
 
-Status: **phase 1 built (2026-12-10, branch `prefabs`), waiting for review.** Built in phases, with a review after each.
+Status: **phases 1 and 2 built (2026-12-10 / 2026-12-13, branch `prefabs`), phase 2 waiting for review.** Built in
+phases, with a review after each.
 
 ## How it works today
 
@@ -91,3 +92,32 @@ runs, or `$ASHEN_PREFABS`, adds to them or replaces one of the same name; no reb
   reachable, monsters and loot stand on open ground, props stay off the ring. Bad files are refused (and
   reported on the console). The 200-seed map sweep (`MAPCHECK_SEEDS=200`, about 75,000 maps) passes.
 - **Snapshots:** `prefab_0`, `_3`, `_8`, `_12`, `_17`, `_20` (the first prefab room in six dungeons).
+
+## Phase 2: built (2026-12-13)
+
+`tools/level-editor/prefab.html`, the editor's **Prefab mode** (a **Prefab mode** button in the level editor, or
+`scripts/level-editor.ps1 -Prefab`). Its own page beside the level editor, sharing `catalog.js` and the thumbnails,
+so whole-level editing is untouched.
+
+- **Drawing:** a 2-16 canvas inside its room ring (drawn, labelled, not editable). Ground: floor, wall, water, lava,
+  act scenery (`d`, shown as the preview act's own). Markers as lettered badges. Props from the catalog by name,
+  on their own `o` cells (painting over one removes it). Brush 1-3, Shift-drag rectangles, erase, undo/redo.
+- **Tags:** name (letters, digits, `_`, `-`: it's the file name), themes by act (none = any dungeon), weight, max per
+  floor, turn and mirror.
+- **Previews:** *Every way round* shows each of the eight turns in the smallest room it fits, markers rolled as
+  the game rolls them (the dungeon's monsters, champion and elite rings, the act's shrine, breakables, gold).
+  *In a map* is a sketch of a random dungeon of the chosen look with the prefab in every room it fits, with a
+  seed slider and Roll. It follows the game's rules (room sizes, centring inside the ring, turning) but not its
+  exact layout; for the real thing use `--prefab`.
+- **Checks:** the same rules the game's loader uses (sides, characters, weight, max, known themes and props,
+  props on their own cells, every `o` covered, open ground that reaches the edge, with sealed cells shown red),
+  plus warnings: too big for any room, no markers, several elites or shrines, more lava than floor. Save asks
+  before writing a file the game would refuse.
+- **Files:** open the `prefabs/` folder (Chrome / Edge) and save straight into it, or open / download / drop a
+  file. Files over 64 KB or not shaped like a prefab are refused; nothing from a file is put into the page as HTML.
+- **In the game:** `--prefab <name>` puts that prefab in every dungeon room it fits (any theme, ignoring `max`) and
+  starts you in the first one, in a dungeon it suits. `--prefab <name> --snapshot <dir>` writes
+  `prefab_<name>.bmp` instead, a picture without playing. An unknown name lists the loaded ones.
+- **Game side:** prefab names are now limited to letters, digits, `_` and `-` (they become file names). The
+  catalog export gains each act's scenery and each dungeon's monsters, for the previews. New test: a file in the
+  editor's shape loads, and unsafe names are refused (239 tests).

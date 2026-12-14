@@ -1822,6 +1822,22 @@ impl Game {
         }
     }
 
+    /// Goes to the first dungeon floor with a prefab room (the first dungeon whose theme suits `name`, if one
+    /// does) and stands the player in its doorway ring. `--prefab` and the snapshots use it.
+    pub fn debug_goto_prefab(&mut self, suits: impl Fn(crate::world::Theme) -> bool) -> bool {
+        let order: Vec<usize> = (0..crate::world::DUNGEONS.len()).filter(|&k| suits(crate::world::DUNGEONS[k].theme)).chain(0..crate::world::DUNGEONS.len()).collect();
+        for k in order {
+            for f in 0..crate::world::DUNGEONS[k].floors {
+                self.debug_goto(LevelId::Dungeon(k, f));
+                if let Some(r) = self.prefab_rooms.first().copied() {
+                    (self.p.x, self.p.y) = (r.x as f32 + 0.5, (r.y + r.h / 2) as f32 + 0.5);
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     /// Puts the player next to the level's boss (tests and snapshots).
     pub fn debug_near_boss(&mut self) -> bool {
         let Some(b) = self.mobs.iter().find(|m| m.boss && m.alive()) else { return false };

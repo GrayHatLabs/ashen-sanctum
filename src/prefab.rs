@@ -98,8 +98,9 @@ pub fn parse(text: &str) -> Result<Prefab, String> {
         return Err(format!("version {} (this game reads 1)", f.version));
     }
     let name = f.name.trim().to_string();
-    if name.is_empty() || name.len() > 40 {
-        return Err("a name of 1-40 characters".into());
+    // Names are also file names (the editor saves `<name>.json`, snapshots write `prefab_<name>.bmp`).
+    if name.is_empty() || name.len() > 40 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
+        return Err("a name of 1-40 letters, digits, _ or -".into());
     }
     let h = f.tiles.len() as i32;
     let w = f.tiles.first().map_or(0, |r| r.len()) as i32;
@@ -172,6 +173,24 @@ pub fn parse(text: &str) -> Result<Prefab, String> {
         return Err(format!("open ground at {},{} can't be reached from the edge", i as i32 % w, i as i32 / w));
     }
     Ok(Prefab { name, themes, weight: f.weight, max: f.max.max(1), turn: f.turn, w, h, cells, props })
+}
+
+static FORCED: OnceLock<String> = OnceLock::new();
+
+/// `--prefab <name>` (testing one in the game): every dungeon room it fits gets it, whatever the theme or
+/// its `max`. Refuses a name that isn't loaded, listing the ones that are.
+pub fn force(name: &str) -> Result<(), String> {
+    if !all().iter().any(|p| p.name == name) {
+        let names: Vec<&str> = all().iter().map(|p| p.name.as_str()).collect();
+        return Err(format!("no prefab named {name:?} (loaded: {})", names.join(", ")));
+    }
+    let _ = FORCED.set(name.to_string());
+    Ok(())
+}
+
+/// The prefab being tested with `--prefab`, if any.
+pub fn forced() -> Option<&'static str> {
+    FORCED.get().map(String::as_str)
 }
 
 /// Where prefab files on disk are read from.
@@ -257,8 +276,11 @@ pub fn pick(theme: Theme, r: &Room, used: &[(String, u32)], rng: &mut Rng) -> Op
     let mut fits: Vec<(&'static Prefab, Vec<u8>)> = vec![];
     for p in all() {
         let n = used.iter().find(|u| u.0 == p.name).map_or(0, |u| u.1);
-        if !p.suits(theme) || n >= p.max {
-            continue;
+        match forced() {
+            Some(f) if p.name != f => continue,
+            Some(_) => {}
+            None if !p.suits(theme) || n >= p.max => continue,
+            None => {}
         }
         let ways: Vec<u8> = p.ways().iter().copied().filter(|&o| {
             let (w, h) = p.dims(o);
@@ -284,7 +306,13 @@ pub fn pick(theme: Theme, r: &Room, used: &[(String, u32)], rng: &mut Rng) -> Op
 
 /// The act's own one-tile scenery, for `d` cells.
 fn decor(act: usize, rng: &mut Rng) -> PropKind {
-    let kinds: &[PropKind] = match act {
+    let kinds = decor_kinds(act);
+    kinds[rng.range(0, kinds.len() as i32) as usize]
+}
+
+/// Which scenery each act's `d` cells may become (the level editor's catalog shows them too).
+pub fn decor_kinds(act: usize) -> &'static [PropKind] {
+    match act {
         0 => &[PropKind::Rock, PropKind::Gravestone],
         1 => &[PropKind::IceCrystal, PropKind::SnowRock],
         2 => &[PropKind::Gravestone, PropKind::GlowShrooms],
@@ -292,8 +320,7 @@ fn decor(act: usize, rng: &mut Rng) -> PropKind {
         4 => &[PropKind::Coral1, PropKind::Coral2, PropKind::Kelp],
         5 => &[PropKind::AngelStatue, PropKind::SkyLamp, PropKind::MarbleRuin],
         _ => &[PropKind::GlowShrooms, PropKind::Rock],
-    };
-    kinds[rng.range(0, kinds.len() as i32) as usize]
+    }
 }
 
 /// What a floor holds, for the markers: its act, its monsters, its difficulty and how deep it is.
@@ -495,6 +522,21 @@ mod tests {
                     assert!(x0 > r.x && y0 > r.y && x0 + fw < r.x + r.w && y0 + fh < r.y + r.h, "{} way {o}: a prop on the ring", p.name);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn a_file_saved_by_the_editor_loads() {
+        // The shape tools/level-editor/prefab.html writes: a prop on its 'o' cell, every marker.
+        let text = r######"{
+  "version": 1, "name": "editor_room", "themes": ["crypt", "catacombs"], "weight": 1.5, "max": 1, "turn": false,
+  "tiles": ["#####", "#.e.#", "##.##", "pcgbs", ".o.d."],
+  "props": [{ "kind": "rock1", "x": 1, "y": 4, "w": 1, "h": 1 }]
+}"######;
+        let p = parse(text).expect("editor file loads");
+        assert_eq!((p.w, p.h, p.max, p.turn, p.props.len(), p.themes.len()), (5, 5, 1, false, 1, 2));
+        for name in ["../up", "a b", "dot.name", ""] {
+            assert!(parse(&text.replace("editor_room", name)).is_err(), "{name:?} should be refused");
         }
     }
 

@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Sanctum Prefab Editor</title>
+<style>
+  :root {
+    --bg: #15120f; --panel: #221d18; --panel2: #2c251e; --line: #4a3e30; --text: #e6dccb;
+    --dim: #9a8a76; --accent: #d8a048; --accent2: #ffcf70; --bad: #e0503a; --good: #6cc060;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display: grid; grid-template-columns: 250px 1fr 290px; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { grid-column: 1 / 4; display: flex; gap: 6px; align-items: center; padding: 6px 10px;
+    background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0 10px 0 0; color: var(--accent2); letter-spacing: .04em; }
+  button, select, input { font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+  button:hover { border-color: var(--accent); cursor: pointer; }
+  button.on { background: #5a3a10; border-color: var(--accent2); color: var(--accent2); }
+  a.btn { color: var(--text); text-decoration: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+  a.btn:hover { border-color: var(--accent); }
+  input[type=number] { width: 64px; }
+  aside { background: var(--panel); overflow-y: auto; padding: 8px; }
+  #left { border-right: 1px solid var(--line); }
+  #right { border-left: 1px solid var(--line); }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 12px 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .pal { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
+    font-size: 10px; color: var(--dim); text-align: center; min-height: 56px; }
+  .pal:hover { border-color: var(--accent); }
+  .pal.on { border-color: var(--accent2); color: var(--accent2); background: #3a2a14; }
+  .pal img, .pal .sw { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+  .pal .sw { border-radius: 3px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #fff; text-shadow: 0 1px 2px #000; }
+  #stage { position: relative; overflow: hidden; background: #0b0a09; }
+  #views { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 4px; z-index: 2; flex-wrap: wrap; align-items: center; }
+  #seedbar { display: none; gap: 6px; align-items: center; margin-left: auto;
+    background: rgba(34,29,24,.9); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+  #seedbar input[type=range] { width: 160px; }
+  canvas { display: block; image-rendering: pixelated; }
+  footer { grid-column: 1 / 4; display: flex; gap: 16px; padding: 4px 10px; background: var(--panel);
+    border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
+  .row label { color: var(--dim); min-width: 60px; }
+  .issues div { padding: 3px 6px; margin: 2px 0; border-radius: 3px; background: #2a1a14; border-left: 3px solid var(--bad); }
+  .issues div.ok { background: #18241a; border-left-color: var(--good); }
+  .issues div.warn { background: #2a2414; border-left-color: var(--accent); }
+  .issues div.info { background: #1a2028; border-left-color: #6090c0; }
+  .hint { color: var(--dim); font-size: 11px; }
+  kbd { background: #332a20; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 11px; }
+  #themes { columns: 2; font-size: 12px; }
+  #themes label { display: block; break-inside: avoid; color: var(--text); }
+  #themes .act { color: var(--dim); font-size: 10px; text-transform: uppercase; margin-top: 4px; display: block; break-inside: avoid; }
+  #prop-filter { width: 100%; margin-bottom: 4px; }
+  #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(216,160,72,.15); border: 3px dashed var(--accent); font-size: 18px; color: var(--accent2); }
+  #welcome { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #welcome > div { max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px 22px; }
+  #welcome h3 { margin: 0 0 8px; color: var(--accent2); }
+  code { background: #332a20; padding: 1px 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>ASHEN SANCTUM · PREFAB EDITOR</h1>
+    <a class="btn" href="index.html" title="Back to whole levels">Level mode</a>
+    <button id="btn-folder" title="Pick the game's prefabs/ folder (Chrome / Edge)">Open prefabs folder</button>
+    <select id="list" title="Prefabs in the folder" style="width:200px"></select>
+    <button id="btn-open" title="Open a single .json file">Open file…</button>
+    <input id="file" type="file" accept=".json" hidden>
+    <button id="btn-new">New…</button>
+    <button id="btn-save" title="Ctrl+S">Save</button>
+    <button id="btn-download">Download</button>
+    <span style="flex:1"></span>
+    <button id="btn-undo" title="Ctrl+Z">Undo</button>
+    <button id="btn-redo" title="Ctrl+Y">Redo</button>
+    <button id="btn-fit" title="F">Fit</button>
+    <button id="btn-help">Help</button>
+  </header>
+
+  <aside id="left">
+    <h2>Tools</h2>
+    <div class="grid" id="tools"></div>
+    <div class="row"><label>Brush</label>
+      <select id="brush"><option selected>1</option><option>2</option><option>3</option></select>
+      <span class="hint">Shift-drag: rectangle</span></div>
+    <h2>Ground</h2><div class="grid" id="pal-tiles"></div>
+    <h2>Markers (rolled each map)</h2><div class="grid" id="pal-marks"></div>
+    <h2>Props</h2>
+    <input id="prop-filter" placeholder="filter props…">
+    <div class="grid" id="pal-props"></div>
+  </aside>
+
+  <div id="stage">
+    <div id="views">
+      <button data-view="design" class="on" title="V cycles the views">Design</button>
+      <button data-view="ways">Every way round</button>
+      <button data-view="map">In a map</button>
+      <div id="seedbar">
+        <label class="hint">Seed</label><input id="seed" type="range" min="0" max="999" value="1">
+        <span id="seed-n" class="hint">1</span><button id="btn-roll" title="R">Roll</button>
+      </div>
+    </div>
+    <canvas id="cv"></canvas>
+    <div id="drop">Drop a prefab .json here</div>
+    <div id="welcome"><div>
+      <h3>Prefabs: hand-made rooms in the random dungeons</h3>
+      <p>A prefab fills the middle of a dungeon room. The room keeps a ring of floor all round it, so the corridors
+        always join up. Markers (monster packs, shrines, loot) are rolled fresh every time a map is made.</p>
+      <p>1. Click <b>Open prefabs folder</b> and pick <code>D:\projects\AshenSanctum\prefabs</code>, then pick one
+        from the list, or click <b>New…</b>.</p>
+      <p>2. Draw it, watch the <b>Checks</b>, look at it <b>Every way round</b> and <b>In a map</b>, and <b>Save</b>.</p>
+      <p>3. Test it in the game: <code>... dev-build.sh run --prefab &lt;name&gt;</code> puts it in every room it fits
+        and starts you beside one.</p>
+      <p class="hint">No folder access (Firefox)? Use <b>Open file…</b> and <b>Download</b>, then put the file in
+        <code>prefabs/</code>. A file with a built-in prefab's name replaces it.</p>
+    </div></div>
+  </div>
+
+  <aside id="right">
+    <h2>Prefab</h2>
+    <div class="row"><label>File</label><span id="pf-file" class="hint">(none)</span></div>
+    <div class="row"><label>Name</label><input id="pf-name" style="flex:1" maxlength="40" title="Letters, digits, _ and -: the file is <name>.json"></div>
+    <div class="row"><label>Size</label><span id="pf-size" class="hint"></span><button id="btn-resize">Resize…</button></div>
+    <div class="row"><label>Weight</label><input id="pf-weight" type="number" step="0.1" min="0.1" max="100">
+      <span class="hint">how often, against the others</span></div>
+    <div class="row"><label>Max</label><input id="pf-max" type="number" step="1" min="1" max="4">
+      <span class="hint">per floor</span></div>
+    <div class="row"><label>Turn</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="pf-turn"> turn and mirror (8 ways)</label></div>
+    <h2>Where it appears</h2>
+    <div class="hint" style="margin-bottom:4px">None ticked: any dungeon.</div>
+    <div id="themes"></div>
+    <h2>Preview dungeon</h2>
+    <div class="row"><select id="pv-dungeon" style="width:100%"></select></div>
+    <h2>Checks</h2>
+    <div id="issues" class="issues"></div>
+    <h2>Counts</h2>
+    <div id="counts" class="hint"></div>
+  </aside>
+
+  <footer>
+    <span id="st-pos">–</span><span id="st-under"></span><span style="flex:1"></span>
+    <span id="st-msg"></span>
+  </footer>
+</div>
+
+<!-- Written by the game (`ashensanctum --export-catalog`): themes, props, monsters, dungeons, each act's scenery. -->
+<script src="catalog.js"></script>
+<script>
+"use strict";
+// ------------------------------------------------------------------ catalog (mirrors src/prefab.rs)
+const ART = "art/";
+const C = window.CATALOG || null;
+const MAX_SIDE = C?.prefab?.max_side || 16;
+// Rooms are 6-12 tiles (world.rs): 4-10 inside their ring.
+const ROOM_MIN = 6, ROOM_MAX = 12;
+const TILES = [
+  { id: ".", name: "Floor" }, { id: "#", name: "Wall", img: "wall" },
+  { id: "~", name: "Water", color: "#2a5a8a" }, { id: "%", name: "Lava", color: "#d0581a" },
+  { id: "d", name: "Act scenery" },
+];
+const MARKS = [
+  { id: "p", name: "Monster pack", color: "#c03020", tip: "3-4 of the dungeon's monsters (+1 per floor down)" },
+  { id: "c", name: "Champion pack", color: "#3070e0", tip: "3 monsters; the nearest becomes a champion" },
+  { id: "e", name: "Elite", color: "#e0a020", tip: "4 monsters: a named elite and its minions" },
+  { id: "s", name: "Shrine", color: "#40b0a0", tip: "the act's shrine, with a random blessing" },
+  { id: "b", name: "Breakables", color: "#8a6a40", tip: "2-4 urns, barrels or crates" },
+  { id: "g", name: "Loot pile", color: "#e8c050", tip: "2-3 heaps of gold, sometimes a potion" },
+];
+const CHARS = ".#~%dopcesbg";
+const OPEN = new Set([".", "p", "c", "e", "b", "g"]);   // walkable (prefab.rs `open`)
+const PROPS = (C ? C.props : []).filter(p => p.w <= MAX_SIDE && p.h <= MAX_SIDE && !p.kind.startsWith("ent_"))
+  .map(p => ({ kind: p.kind, w: p.w, h: p.h, img: p.kind, name: p.kind.replace(/_/g, " ").replace(/1$/, "") }));
+const PROP_KINDS = new Set(PROPS.map(p => p.kind));
+const DUNGEONS = C ? C.dungeons : [{ slug: "bone_crypt", name: "THE BONE CRYPT", theme: "crypt", act: 0, monsters: ["zombie", "skeleton"], floors: 2, tier: 1 }];
+const DECOR = C?.prefab?.decor || [["rock1", "gravestone"]];
+const SHRINE_ART = ["shrine_ash", "shrine_frost", "shrine_mist", "shrine_gear", "shrine_coral", "shrine_sky", "shrine_ash"];
+const BREAK_ART = ["brk_urn_0", "brk_barrel_0", "brk_crate_0"];
+const ACT_NAMES = ["Act 1 · Ashlands", "Act 2 · Frostmarch", "Act 3 · Mistwood", "Act 4 · Dominion", "Act 5 · Sunken Reach", "Act 6 · the Heavens", "Act 7"];
+const THEME_FLOOR = { crypt: "#4e5254", warrens: "#5a4a34", catacombs: "#4a4260", sanctum: "#4a2620", mines: "#5a6a78",
+  icecaves: "#9ac8e8", rime: "#a8c8e0", glacier: "#4a70a8", chapel: "#405a50", gallows: "#3a4038", barrow: "#5a5446",
+  castle: "#4a2028", foundry: "#5a3018", choir: "#3a2e40", archive: "#4a3c26", clock: "#24222a", wreck: "#4a3a28",
+  reef: "#3a6a70", trench: "#1a2a3a", drowned: "#2a4a4a", seraph: "#c8b890", spire: "#4a5068", wheel: "#c0a060", zenith: "#e8d8a8" };
+const THEME_WALL = { crypt: "#22281e", warrens: "#2e2214", catacombs: "#241e36", sanctum: "#2a0e0a", mines: "#2a3440",
+  icecaves: "#3a6a90", rime: "#4a6a88", glacier: "#1a3a6a", chapel: "#1a2a22", gallows: "#1e221c", barrow: "#2a281e",
+  castle: "#200810", foundry: "#2a1408", choir: "#1e1622", archive: "#2a2014", clock: "#101014", wreck: "#2a1a10",
+  reef: "#1a3a40", trench: "#0a1018", drowned: "#102828", seraph: "#6a5a40", spire: "#22263a", wheel: "#5a4420", zenith: "#8a7a50" };
+const floorOf = th => THEME_FLOOR[th] || "#4e4a44", wallOf = th => THEME_WALL[th] || "#201c18";
+// Dungeon themes, in act order, for the tags.
+const THEMES = [];
+for (const d of DUNGEONS) if (!THEMES.some(t => t.name === d.theme)) THEMES.push({ name: d.theme, act: d.act });
+
+const images = {};
+function img(name) {
+  if (!name) return null;
+  if (!(name in images)) {
+    const im = new Image();
+    im.onload = () => { im.ok = true; draw(); };
+    im.src = ART + encodeURIComponent(name) + ".png";
+    images[name] = im;
+  }
+  return images[name].ok ? images[name] : null;
+}
+
+// ------------------------------------------------------------------ state
+// P: the prefab being edited. cells[y][x] are tile characters; props are { kind, x, y, w, h }.
+let P = null, fileName = null, dirHandle = null, undo = [], redo = [], dirty = false;
+let tool = "paint", pick = { group: "tiles", item: TILES[0] }, viewMode = "design";
+let view = { x: 0, y: 0, s: 32 };
+let bad = null;   // cells that fail the reach check (Uint8Array), for drawing
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+
+// A file name / prefab name: what the game accepts plus what's safe as a file name.
+const safeName = n => /^[A-Za-z0-9_-]{1,40}$/.test(n);
+
+function load(obj, name) {
+  // Refuse anything that isn't a prefab, or is far too big to be one (the checks report the rest).
+  const isStrList = a => Array.isArray(a) && a.every(r => typeof r === "string");
+  if (!obj || typeof obj !== "object" || obj.version !== 1 || !isStrList(obj.tiles) || !obj.tiles.length
+      || obj.tiles.length > 64 || obj.tiles.some(r => r.length > 64 || !r.length)) {
+    msg("Not an Ashen Sanctum prefab (version 1, tiles up to 64 a side)", true); return false;
+  }
+  const w = Math.max(...obj.tiles.map(r => r.length)), h = obj.tiles.length;
+  P = {
+    name: typeof obj.name === "string" ? obj.name.slice(0, 40) : "prefab",
+    themes: isStrList(obj.themes) ? obj.themes.slice(0, 64) : [],
+    weight: Number.isFinite(obj.weight) ? obj.weight : 1, max: Number.isInteger(obj.max) ? obj.max : 2,
+    turn: obj.turn !== false, w, h,
+    cells: obj.tiles.map(r => r.padEnd(w, ".").split("")),
+    props: (Array.isArray(obj.props) ? obj.props : []).slice(0, 256).filter(p => p && typeof p.kind === "string")
+      .map(p => ({ kind: p.kind, x: p.x | 0, y: p.y | 0, w: p.w | 0, h: p.h | 0 })),
+  };
+  fileName = safeName(name || "") ? name : safeName(P.name) ? P.name : "prefab";
+  undo = []; redo = []; dirty = false;
+  $("welcome").style.display = "none";
+  syncInfo(); fit(); check(); draw();
+  msg(`Loaded ${fileName}`);
+  return true;
+}
+function toFile() {
+  return { version: 1, name: P.name, themes: P.themes, weight: P.weight, max: P.max, turn: P.turn,
+    tiles: P.cells.map(r => r.join("")), props: P.props };
+}
+const serialize = () => JSON.stringify(toFile(), null, 2) + "\n";
+function snapshot() { undo.push(serialize()); if (undo.length > 100) undo.shift(); redo = []; dirty = true; }
+function restore(text) { const keep = fileName; load(JSON.parse(text), keep); dirty = true; }
+
+// ------------------------------------------------------------------ palette UI
+function swatch(it) {
+  const el = document.createElement("div");
+  el.className = "pal";
+  if (it.tip) el.title = it.tip;
+  const sw = () => { const d = document.createElement("div"); d.className = "sw"; d.style.background = it.color || "#555"; if (it.letter) d.textContent = it.letter; return d; };
+  if (it.img) {
+    const im = document.createElement("img");
+    im.src = ART + encodeURIComponent(it.img) + ".png";
+    im.onerror = () => im.replaceWith(sw());
+    el.append(im);
+  } else el.append(sw());
+  el.append(document.createTextNode(it.name));
+  return el;
+}
+function buildPalette(id, group, list) {
+  const box = $(id);
+  box.textContent = "";
+  for (const it of list) {
+    const el = swatch(it);
+    el.onclick = () => { pick = { group, item: it }; setTool(group === "props" ? "prop" : "paint"); };
+    el.dataset.key = group + ":" + (it.id ?? it.kind);
+    box.append(el);
+  }
+  refreshPal();
+}
+function refreshPal() {
+  document.querySelectorAll(".pal[data-key]").forEach(el => el.classList.toggle("on",
+    el.dataset.key === pick.group + ":" + (pick.item.id ?? pick.item.kind) && (tool === "paint" || tool === "prop")));
+}
+const TOOL_LIST = [["paint", "Paint", "#6a5a40"], ["prop", "Place prop", "#4a6a40"], ["erase", "Erase", "#6a3a30"], ["pan", "Pan", "#333"]];
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll("#tools .pal").forEach(el => el.classList.toggle("on", el.dataset.tool === t));
+  refreshPal();
+}
+for (const [t, name, color] of TOOL_LIST) {
+  const el = swatch({ name, color });
+  el.dataset.tool = t;
+  el.onclick = () => setTool(t);
+  $("tools").append(el);
+}
+function tileSwatches() {
+  const d = pvDungeon();
+  return TILES.map(t => ({ ...t, color: t.color || (t.id === "#" ? wallOf(d.theme) : floorOf(d.theme)), img: t.id === "d" ? DECOR[d.act]?.[0] : t.img }));
+}
+buildPalette("pal-marks", "marks", MARKS.map(m => ({ ...m, letter: m.id.toUpperCase() })));
+function buildProps() {
+  const f = $("prop-filter").value.trim().toLowerCase();
+  buildPalette("pal-props", "props", PROPS.filter(p => !f || p.kind.includes(f) || p.name.includes(f)));
+}
+$("prop-filter").oninput = buildProps;
+buildProps();
+setTool("paint");
+
+// Themes (tags) and the preview dungeon.
+function buildThemes() {
+  const box = $("themes");
+  box.textContent = "";
+  let act = -1;
+  for (const t of THEMES) {
+    if (t.act !== act) { act = t.act; const a = document.createElement("span"); a.className = "act"; a.textContent = ACT_NAMES[act] || "Act " + (act + 1); box.append(a); }
+    const l = document.createElement("label"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.value = t.name; cb.checked = !!P && P.themes.includes(t.name);
+    cb.onchange = () => { if (!P) return; snapshot(); P.themes = [...box.querySelectorAll("input:checked")].map(c => c.value); check(); pickDungeon(); draw(); };
+    l.append(cb, document.createTextNode(" " + t.name));
+    box.append(l);
+  }
+}
+for (const [k, d] of DUNGEONS.entries()) {
+  const o = document.createElement("option");
+  o.value = k; o.textContent = d.name.replace(/^THE /, "") + ` (${d.theme})`;
+  $("pv-dungeon").append(o);
+}
+const pvDungeon = () => DUNGEONS[+$("pv-dungeon").value || 0];
+$("pv-dungeon").onchange = () => { buildPalette("pal-tiles", "tiles", tileSwatches()); draw(); };
+// The first dungeon it may appear in, so the preview shows it somewhere it can really be.
+function pickDungeon() {
+  if (!P || !P.themes.length) return;
+  if (P.themes.includes(pvDungeon().theme)) return;
+  const k = DUNGEONS.findIndex(d => P.themes.includes(d.theme));
+  if (k >= 0) { $("pv-dungeon").value = k; buildPalette("pal-tiles", "tiles", tileSwatches()); }
+}
+buildPalette("pal-tiles", "tiles", tileSwatches());
+buildThemes();
+
+// ------------------------------------------------------------------ turning (prefab.rs Prefab::turn)
+const dims = o => o % 2 ? [P.h, P.w] : [P.w, P.h];
+function turnXY(o, x, y) {
+  const w = P.w, h = P.h;
+  if (o >= 4) x = w - 1 - x;
+  switch (o % 4) { case 0: return [x, y]; case 1: return [h - 1 - y, x]; case 2: return [w - 1 - x, h - 1 - y]; default: return [y, w - 1 - x]; }
+}
+const ways = () => P.turn ? [0, 1, 2, 3, 4, 5, 6, 7] : [0];
+const WAY_NAMES = ["as drawn", "turned 90°", "turned 180°", "turned 270°", "mirrored", "mirrored, 90°", "mirrored, 180°", "mirrored, 270°"];
+
+// ------------------------------------------------------------------ a map to draw: tiles + props + rolled things
+// m = { w, h, t: [[ch]], props: [{kind,x,y,w,h}], marks: [{c,x,y}], ring: [x,y,w,h] | null }
+function seeded(seed) {   // mulberry32
+  let a = seed >>> 0 || 1;
+  const f = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  f.range = (lo, hi) => lo + Math.floor(f() * (hi - lo));   // [lo, hi)
+  return f;
+}
+// Stamps the prefab, turned o ways, into room r of map m, as prefab.rs `stamp` does.
+function stampInto(m, r, o) {
+  const [dw, dh] = dims(o);
+  const ox = r.x + 1 + Math.floor((r.w - 2 - dw) / 2), oy = r.y + 1 + Math.floor((r.h - 2 - dh) / 2);
+  for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) m.t[y][x] = ".";
+  for (let sy = 0; sy < P.h; sy++) for (let sx = 0; sx < P.w; sx++) {
+    const [tx, ty] = turnXY(o, sx, sy), c = P.cells[sy][sx], x = ox + tx, y = oy + ty;
+    if (y < 0 || x < 0 || y >= m.h || x >= m.w) continue;
+    if ("#~%od".includes(c)) m.t[y][x] = c;
+    else if (c === "s") m.t[y][x] = "s";
+    else if (c !== ".") { m.t[y][x] = "."; m.marks.push({ c, x: x + 0.5, y: y + 0.5 }); }
+  }
+  for (const p of P.props) {
+    const [ax, ay] = turnXY(o, p.x, p.y), [bx, by] = turnXY(o, p.x + p.w - 1, p.y + p.h - 1);
+    m.props.push({ kind: p.kind, x: ox + Math.min(ax, bx), y: oy + Math.min(ay, by), w: Math.abs(ax - bx) + 1, h: Math.abs(ay - by) + 1 });
+  }
+}
+// The design view: the prefab inside its ring of floor, walls round the room.
+function designMap() {
+  const m = { w: P.w + 4, h: P.h + 4, t: [], props: [], marks: [], ring: [1, 1, P.w + 2, P.h + 2] };
+  for (let y = 0; y < m.h; y++) m.t.push(Array.from({ length: m.w }, (_, x) => x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1 ? "#" : "."));
+  for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) m.t[y + 2][x + 2] = P.cells[y][x];
+  for (const p of P.props) m.props.push({ ...p, x: p.x + 2, y: p.y + 2 });
+  return m;
+}
+// A small random dungeon of the preview dungeon's look, with the prefab in every room it fits (like --prefab).
+function randomMap(seed) {
+  const rng = seeded(seed * 7919 + 13), W = 70, H = 50;
+  const m = { w: W, h: H, t: Array.from({ length: H }, () => Array(W).fill(" ")), props: [], marks: [], rooms: [], ring: null };
+  const rooms = [];
+  for (let tries = 0; tries < 400 && rooms.length < 10; tries++) {
+    const w = rng.range(ROOM_MIN, ROOM_MAX + 1), h = rng.range(ROOM_MIN, ROOM_MAX + 1);
+    const x = rng.range(2, W - w - 2), y = rng.range(2, H - h - 2);
+    if (rooms.some(r => x < r.x + r.w + 3 && r.x < x + w + 3 && y < r.y + r.h + 3 && r.y < y + h + 3)) continue;
+    rooms.push({ x, y, w, h });
+  }
+  rooms.sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2));
+  const dig = (x, y) => { m.t[y][x] = "."; };
+  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) dig(x, y);
+  for (let i = 1; i < rooms.length; i++) {
+    const a = rooms[i - 1], b = rooms[i];
+    let x = Math.floor(a.x + a.w / 2), y = Math.floor(a.y + a.h / 2);
+    const bx = Math.floor(b.x + b.w / 2), by = Math.floor(b.y + b.h / 2);
+    const horizFirst = rng() < 0.5;
+    const stepX = () => { while (x !== bx) { x += Math.sign(bx - x); dig(x, y); } };
+    const stepY = () => { while (y !== by) { y += Math.sign(by - y); dig(x, y); } };
+    if (horizFirst) { stepX(); stepY(); } else { stepY(); stepX(); }
+  }
+  // Walls round everything dug.
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.t[y][x] === " ") {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (m.t[y + dy]?.[x + dx] === ".") { m.t[y][x] = "#"; }
+  }
+  m.stairs = [];
+  if (rooms.length) {
+    const f = rooms[0], l = rooms[rooms.length - 1];
+    m.stairs.push({ img: "stairs_up", x: Math.floor(f.x + f.w / 2), y: Math.floor(f.y + f.h / 2) });
+    if (rooms.length > 1) m.stairs.push({ img: "stairs_down", x: Math.floor(l.x + l.w / 2), y: Math.floor(l.y + l.h / 2) });
+  }
+  let made = 0;
+  for (const [i, r] of rooms.entries()) {
+    if (i === 0 || i === rooms.length - 1) continue;
+    const fit = ways().filter(o => { const [w, h] = dims(o); return w <= r.w - 2 && h <= r.h - 2; });
+    if (!fit.length || made >= 4) { m.marks.push({ c: "plain", x: r.x + r.w / 2, y: r.y + r.h / 2 }); continue; }
+    const o = fit[rng.range(0, fit.length)];
+    stampInto(m, r, o);
+    m.rooms.push({ ...r, o });
+    made++;
+  }
+  m.made = made; m.roomCount = rooms.length;
+  return m;
+}
+
+// ------------------------------------------------------------------ drawing
+function resize() { const st = $("stage"); cv.width = st.clientWidth; cv.height = st.clientHeight; draw(); }
+new ResizeObserver(() => { const fresh = cv.width === 0; resize(); if (fresh && P) { fit(); draw(); } }).observe($("stage"));
+const barH = () => $("views").offsetHeight + 16;
+function fit() {
+  if (!P) return;
+  const w = P.w + 4, h = P.h + 4, top = barH();
+  const s = Math.max(4, Math.floor(Math.min(cv.width / w, (cv.height - top) / h)));
+  view = { s, x: (cv.width - w * s) / 2, y: top + (cv.height - top - h * s) / 2 };
+}
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const f = c => Math.max(0, Math.min(255, Math.round(c * (1 + k)))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+function drawFit(im, x, y, w, h) {
+  const k = Math.min(w / im.width, (h * 1.6) / im.height), dw = im.width * k, dh = im.height * k;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(im, x + (w - dw) / 2, y + h - dh, dw, dh);
+}
+function badge(x, y, r, color, letter) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 1.5; ctx.stroke();
+  if (r >= 6) { ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(r * 1.2)}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(letter, x, y + 1); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
+}
+function label(t, x, y, c, size = 11) {
+  ctx.font = `${size}px system-ui`; ctx.textAlign = "center";
+  ctx.fillStyle = "#000"; ctx.fillText(t, x + 1, y + 1); ctx.fillStyle = c; ctx.fillText(t, x, y); ctx.textAlign = "left";
+}
+// Draws map m at screen (ox, oy), s pixels a tile. rolled: an rng to roll the markers and scenery as the game would;
+// otherwise markers are drawn as letter badges (for editing).
+function renderMap(m, ox, oy, s, rolled, cellBad) {
+  const d = pvDungeon(), floor = floorOf(d.theme), wall = wallOf(d.theme);
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    const t = m.t[y][x];
+    if (t === " ") continue;
+    let c = t === "#" ? wall : t === "~" ? "#2a5a8a" : t === "%" ? "#d0581a" : floor;
+    if (t === "o" || t === "d" || t === "s") c = shade(floor, -0.2);
+    if (m.ring && t !== "#" && (x === m.ring[0] || y === m.ring[1] || x === m.ring[0] + m.ring[2] - 1 || y === m.ring[1] + m.ring[3] - 1)) c = shade(floor, 0.18);
+    if (cellBad && cellBad(x, y)) c = "#8a2a20";
+    ctx.fillStyle = c;
+    ctx.fillRect(ox + x * s, oy + y * s, s + 0.5, s + 0.5);
+    if (t === "#" && s >= 6) { ctx.fillStyle = "rgba(255,220,160,.12)"; ctx.fillRect(ox + x * s, oy + y * s, s, Math.max(1, s / 5)); }
+    if (t === "%" && s >= 6) { ctx.fillStyle = "rgba(255,210,90,.35)"; ctx.fillRect(ox + x * s + s * .2, oy + y * s + s * .3, s * .3, s * .15); }
+    if (t === "~" && s >= 6) { ctx.fillStyle = "rgba(170,220,255,.25)"; ctx.fillRect(ox + x * s + s * .15, oy + y * s + s * .4, s * .5, s * .1); }
+  }
+  if (s >= 14 && !rolled) {
+    ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 0; x <= m.w; x++) { ctx.moveTo(ox + x * s + .5, oy); ctx.lineTo(ox + x * s + .5, oy + m.h * s); }
+    for (let y = 0; y <= m.h; y++) { ctx.moveTo(ox, oy + y * s + .5); ctx.lineTo(ox + m.w * s, oy + y * s + .5); }
+    ctx.stroke();
+  }
+  if (m.ring) {
+    const [rx, ry, rw, rh] = m.ring;
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = "rgba(255,207,112,.6)"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(ox + rx * s + .5, oy + ry * s + .5, rw * s - 1, rh * s - 1);
+    ctx.strokeRect(ox + (rx + 1) * s + .5, oy + (ry + 1) * s + .5, (rw - 2) * s - 1, (rh - 2) * s - 1);
+    ctx.setLineDash([]);
+    if (s >= 10) label("the room's ring: always floor, the corridors join here", ox + (rx + rw / 2) * s, oy + ry * s - 4, "#ffcf70", 11);
+  }
+  // Scenery, shrines and props (drawn top to bottom so nearer things overlap).
+  const sprites = [];
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    const t = m.t[y][x];
+    if (t === "d") { const list = DECOR[d.act] || DECOR[0]; sprites.push({ y, draw: () => { const im = img(rolled ? list[rolled.range(0, list.length)] : list[0]); if (im) { ctx.globalAlpha = rolled ? 1 : .8; drawFit(im, ox + x * s, oy + y * s, s, s); ctx.globalAlpha = 1; } if (!rolled && s >= 12) badge(ox + x * s + s * .8, oy + y * s + s * .8, s * .16, "#6a5a40", "d"); } }); }
+    if (t === "s") sprites.push({ y, draw: () => { const im = img(SHRINE_ART[d.act] || SHRINE_ART[0]); if (im) drawFit(im, ox + x * s, oy + y * s, s, s); else badge(ox + (x + .5) * s, oy + (y + .5) * s, s * .35, "#40b0a0", "S"); } });
+  }
+  for (const p of m.props) sprites.push({ y: p.y + p.h - 1, draw: () => {
+    const im = img(p.kind), px = ox + p.x * s, py = oy + p.y * s;
+    if (im) drawFit(im, px, py, p.w * s, p.h * s);
+    else { ctx.fillStyle = "#6a7a40"; ctx.fillRect(px + 1, py + 1, p.w * s - 2, p.h * s - 2); }
+    if (!rolled && (p.w > 1 || p.h > 1)) { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.strokeRect(px + .5, py + .5, p.w * s - 1, p.h * s - 1); }
+  } });
+  if (m.stairs) for (const st of m.stairs) sprites.push({ y: st.y, draw: () => { const im = img(st.img); if (im) drawFit(im, ox + st.x * s, oy + st.y * s, s, s); else badge(ox + (st.x + .5) * s, oy + (st.y + .5) * s, s * .4, "#ffd040", st.img === "stairs_up" ? "↑" : "↓"); } });
+  // Markers: rolled into what the game makes, or letter badges.
+  const marks = m.marks.slice();
+  if (!rolled) for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const t = m.t[y][x]; if ("pcebg".includes(t) && t !== ".") marks.push({ c: t, x: x + .5, y: y + .5 }); }
+  for (const mk of marks) sprites.push({ y: mk.y, draw: () => drawMark(mk, ox, oy, s, rolled, d) });
+  sprites.sort((a, b) => a.y - b.y).forEach(sp => sp.draw());
+}
+function drawMark(mk, ox, oy, s, rolled, d) {
+  const cx = ox + mk.x * s, cy = oy + mk.y * s, def = MARKS.find(m => m.id === mk.c);
+  if (!rolled) { if (def) badge(cx, cy, Math.max(4, s * .36), def.color, mk.c.toUpperCase()); return; }
+  const mon = () => d.monsters[rolled.range(0, d.monsters.length)];
+  const body = (kind, x, y, k = 1, ring = null) => {
+    const r = s * 0.42 * k;
+    if (ring) { ctx.beginPath(); ctx.ellipse(x, y + r * .5, r * .9, r * .45, 0, 0, 7); ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.stroke(); }
+    const im = img(kind);
+    if (im) { const q = (r * 2.4) / Math.max(im.width, im.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, x - im.width * q / 2, y - im.height * q * .8, im.width * q, im.height * q); }
+    else { ctx.beginPath(); ctx.arc(x, y, r * .5, 0, 7); ctx.fillStyle = "#c03020"; ctx.fill(); }
+  };
+  const around = (n, rad) => Array.from({ length: n }, (_, k) => { const a = k / n * Math.PI * 2 + rolled() * .5; return [cx + Math.cos(a) * rad * s, cy + Math.sin(a) * rad * s]; });
+  switch (mk.c) {
+    case "plain": { const k = mon(); for (const [x, y] of around(3, .9)) body(k, x, y); break; }
+    case "p": { const k = mon(), n = rolled.range(3, 5); for (const [x, y] of around(n, .9)) body(k, x, y); break; }
+    case "c": { const k = mon(); const pts = around(3, .8); pts.forEach(([x, y], i) => body(k, x, y, i ? 1 : 1.2, i ? null : "#5090ff")); if (s >= 8) label("CHAMPION", cx, cy - s * 1.1, "#80b0ff", 10); break; }
+    case "e": { const k = mon(); body(k, cx, cy, 1.3, "#ffc040"); for (const [x, y] of around(3, 1)) body(k, x, y, .85); if (s >= 8) label("ELITE", cx, cy - s * 1.2, "#ffd060", 10); break; }
+    case "b": { const n = rolled.range(2, 5); for (const [x, y] of around(n, .6)) { const im = img(BREAK_ART[rolled.range(0, 3)]); if (im) drawFit(im, x - s * .35, y - s * .35, s * .7, s * .7); } break; }
+    case "g": { for (const [x, y] of around(rolled.range(2, 4), .3)) { ctx.beginPath(); ctx.arc(x, y, Math.max(2, s * .14), 0, 7); ctx.fillStyle = "#f0c840"; ctx.fill(); ctx.strokeStyle = "#7a5a10"; ctx.lineWidth = 1; ctx.stroke(); } break; }
+  }
+}
+function draw() {
+  ctx.fillStyle = "#0b0a09"; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!P) return;
+  if (viewMode === "design") {
+    const m = designMap();
+    renderMap(m, view.x, view.y, view.s, null, bad ? (x, y) => x >= 2 && y >= 2 && x < P.w + 2 && y < P.h + 2 && bad[(y - 2) * P.w + (x - 2)] : null);
+    if (hover && (tool === "paint" || tool === "prop")) {
+      let w = 1, h = 1, o = 0;
+      if (tool === "paint") { w = h = +$("brush").value; o = Math.floor((w - 1) / 2); }
+      else { w = pick.item.w || 1; h = pick.item.h || 1; }
+      ctx.strokeStyle = "rgba(255,207,112,.9)"; ctx.lineWidth = 1;
+      ctx.strokeRect(view.x + (hover[0] - o + 2) * view.s + .5, view.y + (hover[1] - o + 2) * view.s + .5, w * view.s, h * view.s);
+    }
+    if (dragRect) {
+      const [a, b, c, d] = [Math.min(dragRect[0], dragRect[2]), Math.min(dragRect[1], dragRect[3]), Math.max(dragRect[0], dragRect[2]), Math.max(dragRect[1], dragRect[3])];
+      ctx.strokeStyle = "#ffcf70"; ctx.lineWidth = 2; ctx.strokeRect(view.x + (a + 2) * view.s, view.y + (b + 2) * view.s, (c - a + 1) * view.s, (d - b + 1) * view.s);
+    }
+  } else if (viewMode === "ways") {
+    // Each way it can be turned, in the smallest room it fits (the ring round it, walls outside).
+    const list = ways(), cols = list.length > 1 ? 4 : 1, rows = Math.ceil(list.length / cols);
+    const big = Math.max(P.w, P.h) + 4, top = barH();
+    const s = Math.max(3, Math.floor(Math.min((cv.width - 20) / (cols * (big + 1)), (cv.height - top - 10) / (rows * (big + 2)))));
+    const rng = seeded(+$("seed").value + 1);
+    list.forEach((o, i) => {
+      const [dw, dh] = dims(o), rw = dw + 2, rh = dh + 2;
+      const m = { w: rw + 2, h: rh + 2, t: [], props: [], marks: [], ring: [1, 1, rw, rh] };
+      for (let y = 0; y < m.h; y++) m.t.push(Array.from({ length: m.w }, (_, x) => x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1 ? "#" : "."));
+      stampInto(m, { x: 1, y: 1, w: rw, h: rh }, o);
+      const cx = 10 + (i % cols) * (big + 1) * s, cy = top + Math.floor(i / cols) * (big + 2) * s;
+      const ox = cx + ((big - m.w) / 2) * s, oy = cy + s + ((big - m.h) / 2) * s;
+      const saveRing = m.ring; m.ring = null;
+      renderMap(m, ox, oy, s, rng);
+      m.ring = saveRing;
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = "rgba(255,207,112,.45)"; ctx.strokeRect(ox + s + .5, oy + s + .5, rw * s - 1, rh * s - 1); ctx.setLineDash([]);
+      label(WAY_NAMES[o], cx + big * s / 2, cy + s * .6, "#ffcf70", 12);
+    });
+    label(`Smallest room it fits: ${P.w + 2}x${P.h + 2} (rooms are ${ROOM_MIN}-${ROOM_MAX} a side)`, cv.width / 2, cv.height - 8, "#9a8a76", 12);
+  } else {
+    const m = randomMap(+$("seed").value);
+    const top = barH(), s = Math.max(3, Math.floor(Math.min((cv.width - 20) / m.w, (cv.height - top - 40) / m.h)));
+    const ox = (cv.width - m.w * s) / 2, oy = top;
+    renderMap(m, ox, oy, s, seeded(+$("seed").value * 31 + 7));
+    for (const r of m.rooms) { ctx.strokeStyle = "rgba(255,207,112,.7)"; ctx.lineWidth = 2; ctx.strokeRect(ox + r.x * s, oy + r.y * s, r.w * s, r.h * s); }
+    const d = pvDungeon();
+    label(`${m.made} of ${Math.max(0, m.roomCount - 2)} rooms got it (outlined), as with --prefab`, cv.width / 2, cv.height - 22, "#9a8a76", 12);
+    label("In the game: a 40% chance a room, and the other prefabs compete", cv.width / 2, cv.height - 7, "#9a8a76", 12);
+  }
+}
+
+// ------------------------------------------------------------------ editing (cells in prefab coordinates)
+const inside = (x, y) => P && x >= 0 && y >= 0 && x < P.w && y < P.h;
+function propAt(x, y) { return P.props.findIndex(p => x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.h); }
+function removeProp(i) {
+  const p = P.props[i];
+  for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (inside(x, y)) P.cells[y][x] = ".";
+  P.props.splice(i, 1);
+}
+function paintCell(x, y, c) {
+  if (!inside(x, y)) return;
+  if (P.cells[y][x] === "o") { const i = propAt(x, y); if (i >= 0) removeProp(i); }
+  P.cells[y][x] = c;
+}
+function paintAt(tx, ty) {
+  const b = +$("brush").value, o = Math.floor((b - 1) / 2);
+  for (let y = ty - o; y < ty - o + b; y++) for (let x = tx - o; x < tx - o + b; x++) paintCell(x, y, pick.item.id);
+}
+function placeProp(tx, ty) {
+  const it = pick.item;
+  if (!inside(tx, ty) || !inside(tx + it.w - 1, ty + it.h - 1)) { msg(`${it.name} (${it.w}x${it.h}) doesn't fit there`, true); return; }
+  for (let y = ty; y < ty + it.h; y++) for (let x = tx; x < tx + it.w; x++) paintCell(x, y, "o");
+  P.props.push({ kind: it.kind, x: tx, y: ty, w: it.w, h: it.h });
+}
+function eraseAt(tx, ty) {
+  if (!inside(tx, ty)) return;
+  const i = propAt(tx, ty);
+  if (i >= 0) removeProp(i); else P.cells[ty][tx] = ".";
+}
+
+// ------------------------------------------------------------------ mouse
+let hover = null, drag = false, dragRect = null, panning = null, spaceDown = false;
+const cellOf = (mx, my) => [Math.floor((mx - view.x) / view.s) - 2, Math.floor((my - view.y) / view.s) - 2];
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("mousemove", e => {
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (panning) { view.x = panning.vx + mx - panning.mx; view.y = panning.vy + my - panning.my; draw(); return; }
+  if (!P || viewMode !== "design") return;
+  const [tx, ty] = cellOf(mx, my);
+  hover = inside(tx, ty) ? [tx, ty] : null;
+  status(tx, ty);
+  if (drag) {
+    if (dragRect) { dragRect[2] = Math.max(0, Math.min(P.w - 1, tx)); dragRect[3] = Math.max(0, Math.min(P.h - 1, ty)); }
+    else if (tool === "paint" && hover) paintAt(tx, ty);
+    else if (tool === "erase" && hover) eraseAt(tx, ty);
+  }
+  draw();
+});
+cv.addEventListener("mousedown", e => {
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (!P || viewMode !== "design") return;
+  if (e.button === 1 || e.button === 2 || tool === "pan" || spaceDown) { panning = { mx, my, vx: view.x, vy: view.y }; return; }
+  const [tx, ty] = cellOf(mx, my);
+  if (!inside(tx, ty)) return;
+  snapshot();
+  drag = true;
+  if (tool === "paint" && e.shiftKey) { dragRect = [tx, ty, tx, ty]; return; }
+  if (tool === "paint") paintAt(tx, ty);
+  else if (tool === "prop") placeProp(tx, ty);
+  else if (tool === "erase") eraseAt(tx, ty);
+  draw();
+});
+window.addEventListener("mouseup", () => {
+  if (panning) { panning = null; return; }
+  if (drag && dragRect) {
+    const [x0, y0, x1, y1] = [Math.min(dragRect[0], dragRect[2]), Math.min(dragRect[1], dragRect[3]), Math.max(dragRect[0], dragRect[2]), Math.max(dragRect[1], dragRect[3])];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) paintCell(x, y, pick.item.id);
+    dragRect = null;
+  }
+  if (drag) { drag = false; check(); draw(); }
+});
+cv.addEventListener("wheel", e => {
+  if (viewMode !== "design") return;
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const fx = (mx - view.x) / view.s, fy = (my - view.y) / view.s;
+  view.s = Math.max(4, Math.min(80, view.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+  view.x = mx - fx * view.s; view.y = my - fy * view.s; draw();
+}, { passive: false });
+
+const CELL_NAMES = { ".": "floor", "#": "wall", "~": "water", "%": "lava", "d": "act scenery", "o": "prop", "p": "monster pack", "c": "champion pack", "e": "elite", "s": "shrine", "b": "breakables", "g": "loot pile" };
+function status(tx, ty) {
+  if (!inside(tx, ty)) { $("st-pos").textContent = "–"; $("st-under").textContent = ""; return; }
+  $("st-pos").textContent = `cell ${tx}, ${ty}`;
+  const i = propAt(tx, ty), c = P.cells[ty][tx];
+  $("st-under").textContent = (CELL_NAMES[c] || `unknown "${c}"`) + (i >= 0 ? " · " + P.props[i].kind : "");
+}
+function msg(t, isBad) { const el = $("st-msg"); el.textContent = t; el.style.color = isBad ? "var(--bad)" : "var(--accent2)"; }
+
+// ------------------------------------------------------------------ checks (mirror prefab.rs `parse`, plus warnings)
+function check() {
+  if (!P) return;
+  const out = [], W = P.w, H = P.h, at = (x, y) => P.cells[y][x];
+  bad = null;
+  if (!P.name.trim() || P.name.length > 40) out.push(["bad", "It needs a name of 1-40 characters."]);
+  else if (!safeName(P.name)) out.push(["bad", "Use only letters, digits, _ and - in the name (it's the file name)."]);
+  if (W < 2 || H < 2 || W > MAX_SIDE || H > MAX_SIDE) out.push(["bad", `${W}x${H}: each side must be 2-${MAX_SIDE}.`]);
+  if (!(P.weight > 0 && P.weight <= 100)) out.push(["bad", "Weight must be above 0 (up to 100)."]);
+  if (!(Number.isInteger(P.max) && P.max >= 1)) out.push(["bad", "Max per floor must be at least 1."]);
+  const unknownT = P.themes.filter(t => !THEMES.some(x => x.name === t));
+  if (unknownT.length) out.push(["bad", `Unknown theme(s): ${unknownT.join(", ")}.`]);
+  const odd = new Set(); for (const r of P.cells) for (const c of r) if (!CHARS.includes(c)) odd.add(c);
+  if (odd.size) out.push(["bad", `Unknown tile(s): ${[...odd].map(c => JSON.stringify(c)).join(" ")}.`]);
+  // Props: known, inside, on their own o cells; every o under one.
+  const covered = new Uint8Array(W * H);
+  for (const p of P.props) {
+    if (!PROP_KINDS.has(p.kind) && C) out.push(["bad", `Unknown prop "${p.kind}".`]);
+    if (p.w < 1 || p.h < 1 || p.x < 0 || p.y < 0 || p.x + p.w > W || p.y + p.h > H) { out.push(["bad", `Prop ${p.kind} is outside the prefab.`]); continue; }
+    let own = true;
+    for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) { if (at(x, y) !== "o" || covered[y * W + x]) own = false; covered[y * W + x] = 1; }
+    if (!own) out.push(["bad", `Prop ${p.kind} at ${p.x},${p.y} must stand on its own 'o' cells.`]);
+  }
+  let loose = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === "o" && !covered[y * W + x]) loose++;
+  if (loose) out.push(["bad", `${loose} blocked cell(s) with no prop on them.`]);
+  // Open ground must all reach the edge (the ring of floor is all round it).
+  let openN = 0;
+  const seen = new Uint8Array(W * H), todo = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (OPEN.has(at(x, y))) {
+    openN++;
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1) { seen[y * W + x] = 1; todo.push([x, y]); }
+  }
+  while (todo.length) {
+    const [x, y] = todo.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H && !seen[ny * W + nx] && OPEN.has(at(nx, ny))) { seen[ny * W + nx] = 1; todo.push([nx, ny]); }
+    }
+  }
+  if (!openN) out.push(["bad", "No open ground: there must be somewhere to walk."]);
+  let cut = 0; bad = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (OPEN.has(at(x, y)) && !seen[y * W + x]) { cut++; bad[y * W + x] = 1; }
+  if (cut) out.push(["bad", `${cut} open cell(s) (shown red) can't be reached from the edge: they'd be sealed in.`]);
+  else bad = null;
+  // Warnings: things the game allows but you probably don't want.
+  const fitsAny = ways().some(o => { const [w, h] = dims(o); return w <= ROOM_MAX - 2 && h <= ROOM_MAX - 2; });
+  if (!fitsAny) out.push(["warn", `Too big for any dungeon room: rooms hold at most ${ROOM_MAX - 2}x${ROOM_MAX - 2} inside their ring, so it never appears.`]);
+  else if (Math.max(P.w, P.h) > ROOM_MAX - 4 && Math.min(P.w, P.h) > ROOM_MAX - 4) out.push(["info", "Only the biggest rooms can take it, so it'll be rare."]);
+  const n = c => P.cells.reduce((s, r) => s + r.filter(x => x === c).length, 0);
+  const fights = n("p") + n("c") + n("e");
+  if (!fights && !n("g") && !n("s") && !n("b")) out.push(["warn", "No markers: nothing to fight or find in this room (random packs don't spawn in prefab rooms)."]);
+  if (n("e") > 1) out.push(["warn", `${n("e")} elites in one room is a lot.`]);
+  if (n("s") > 1) out.push(["warn", `${n("s")} shrines in one room.`]);
+  const deadly = n("%"), walk = openN;
+  if (deadly > walk) out.push(["warn", "More lava than open ground: a hard room to fight in."]);
+  if (!P.themes.length) out.push(["info", "No themes ticked: it can appear in any dungeon."]);
+  if (P.themes.length && n("d")) out.push(["info", "'d' cells become the act's own scenery, so they look different in each act."]);
+  const box = $("issues");
+  box.textContent = "";
+  if (!out.some(o => o[0] === "bad" || o[0] === "warn")) { const d = document.createElement("div"); d.className = "ok"; d.textContent = "Good to go: the game will load it."; box.append(d); }
+  for (const [k, t] of out) { const d = document.createElement("div"); d.className = k === "bad" ? "" : k; d.textContent = t; box.append(d); }
+  const cnt = MARKS.map(m => [m.name.toLowerCase(), n(m.id)]).filter(x => x[1]);
+  $("counts").textContent = `${cnt.map(([k, v]) => `${v} ${k}`).join(" · ") || "no markers"} · ${P.props.length} props · ${n("d")} scenery · smallest room ${P.w + 2}x${P.h + 2}`;
+}
+const okToSave = () => !$("issues").querySelector("div:not(.ok):not(.warn):not(.info)");
+
+// ------------------------------------------------------------------ prefab info
+function syncInfo() {
+  $("pf-file").textContent = fileName + ".json";
+  $("pf-name").value = P.name;
+  $("pf-size").textContent = `${P.w} × ${P.h}`;
+  $("pf-weight").value = P.weight;
+  $("pf-max").value = P.max;
+  $("pf-turn").checked = P.turn;
+  buildThemes();
+  pickDungeon();
+}
+$("pf-name").onchange = e => {
+  if (!P) return; snapshot();
+  P.name = e.target.value.trim();
+  if (safeName(P.name)) { fileName = P.name; $("pf-file").textContent = fileName + ".json"; }
+  check();
+};
+$("pf-weight").onchange = e => { if (!P) return; snapshot(); P.weight = +e.target.value; check(); };
+$("pf-max").onchange = e => { if (!P) return; snapshot(); P.max = Math.round(+e.target.value); check(); };
+$("pf-turn").onchange = e => { if (!P) return; snapshot(); P.turn = e.target.checked; check(); draw(); };
+const sizeOf = v => { const m = /^(\d+)\s*[x× ,]\s*(\d+)$/.exec((v || "").trim()); return m ? [Math.max(2, Math.min(MAX_SIDE, +m[1])), Math.max(2, Math.min(MAX_SIDE, +m[2]))] : null; };
+$("btn-resize").onclick = () => {
+  if (!P) return;
+  const sz = sizeOf(prompt(`New size (width x height, 2-${MAX_SIDE}). Content stays anchored top-left.`, `${P.w}x${P.h}`));
+  if (!sz) return;
+  snapshot();
+  const [w, h] = sz;
+  P.cells = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => P.cells[y]?.[x] ?? "."));
+  P.w = w; P.h = h;
+  for (let i = P.props.length - 1; i >= 0; i--) { const p = P.props[i]; if (p.x + p.w > w || p.y + p.h > h) removeProp(i); }
+  syncInfo(); fit(); check(); draw();
+};
+
+// ------------------------------------------------------------------ new
+$("btn-new").onclick = () => {
+  if (dirty && !confirm("Discard unsaved changes?")) return;
+  const name = (prompt("Name (letters, digits, _ and -; it's also the file name)", "my_room") || "").trim();
+  if (!name) return;
+  if (!safeName(name)) { msg("Use only letters, digits, _ and - (1-40 characters)", true); return; }
+  const sz = sizeOf(prompt(`Size (width x height, 2-${MAX_SIDE}; rooms hold up to ${ROOM_MAX - 2}x${ROOM_MAX - 2} inside their ring)`, "6x6"));
+  if (!sz) return;
+  const [w, h] = sz;
+  load({ version: 1, name, themes: [], weight: 1, max: 2, turn: true, tiles: Array(h).fill(".".repeat(w)), props: [] }, name);
+  dirty = true;
+};
+
+// ------------------------------------------------------------------ files
+async function listFolder() {
+  const box = $("list");
+  box.textContent = "";
+  const add = (t, v) => { const o = document.createElement("option"); o.textContent = t; o.value = v; box.append(o); };
+  add("— pick a prefab —", "");
+  const names = [];
+  for await (const [name, h] of dirHandle.entries()) if (h.kind === "file" && name.endsWith(".json")) names.push(name);
+  names.sort().forEach(n => add(n.slice(0, -5), n));
+  if (!names.length) msg("No prefabs in that folder yet: click New…", true);
+}
+$("btn-folder").onclick = async () => {
+  if (!window.showDirectoryPicker) { msg("This browser can't open folders: use Open file… / Download (or Chrome / Edge)", true); return; }
+  try { dirHandle = await showDirectoryPicker({ id: "ashen-prefabs", mode: "readwrite" }); await listFolder(); msg("Folder: " + dirHandle.name); }
+  catch (e) { if (e.name !== "AbortError") msg(e.message, true); }
+};
+async function readJson(file) {
+  if (file.size > 64 * 1024) { msg("That file is too big to be a prefab (over 64 KB)", true); return null; }
+  try { return JSON.parse(await file.text()); } catch { msg("Not valid JSON", true); return null; }
+}
+$("list").onchange = async e => {
+  const v = e.target.value; if (!v || !dirHandle) return;
+  if (dirty && !confirm("Discard unsaved changes?")) return;
+  const obj = await readJson(await (await dirHandle.getFileHandle(v)).getFile());
+  if (obj) load(obj, v.slice(0, -5));
+};
+$("btn-open").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const obj = await readJson(f); if (obj) load(obj, f.name.replace(/\.json$/, ""));
+  e.target.value = "";
+};
+async function save() {
+  if (!P) return;
+  if (!safeName(fileName)) { msg("Give it a name first (letters, digits, _ and -)", true); return; }
+  if (!okToSave() && !confirm("The checks found problems: the game will refuse this prefab (and say why on its console). Save anyway?")) return;
+  if (!dirHandle) { download(); return; }
+  try {
+    const fh = await dirHandle.getFileHandle(fileName + ".json", { create: true });
+    const w = await fh.createWritable(); await w.write(serialize()); await w.close();
+    dirty = false; msg(`Saved prefabs/${fileName}.json. The game reads it next time it starts.`); await listFolder();
+  } catch (e) { msg("Couldn't save: " + e.message, true); }
+}
+function download() {
+  if (!P) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([serialize()], { type: "application/json" }));
+  a.download = fileName + ".json";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); dirty = false;
+  msg(`Downloaded ${fileName}.json: put it in D:\\projects\\AshenSanctum\\prefabs\\`);
+}
+$("btn-save").onclick = save;
+$("btn-download").onclick = download;
+const stage = $("stage");
+stage.addEventListener("dragover", e => { e.preventDefault(); $("drop").style.display = "flex"; });
+stage.addEventListener("dragleave", () => { $("drop").style.display = "none"; });
+stage.addEventListener("drop", async e => {
+  e.preventDefault(); $("drop").style.display = "none";
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const obj = await readJson(f); if (obj) load(obj, f.name.replace(/\.json$/, ""));
+});
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// ------------------------------------------------------------------ views, seed, keys
+function setView(v) {
+  viewMode = v;
+  document.querySelectorAll("#views button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  $("seedbar").style.display = v === "design" ? "none" : "flex";
+  hover = null; $("st-under").textContent = ""; draw();
+}
+document.querySelectorAll("#views button").forEach(b => b.onclick = () => setView(b.dataset.view));
+$("seed").oninput = () => { $("seed-n").textContent = $("seed").value; draw(); };
+$("btn-roll").onclick = () => { $("seed").value = Math.floor(Math.random() * 1000); $("seed").oninput(); };
+$("btn-undo").onclick = () => { if (undo.length) { redo.push(serialize()); restore(undo.pop()); } };
+$("btn-redo").onclick = () => { if (redo.length) { undo.push(serialize()); restore(redo.pop()); } };
+$("btn-fit").onclick = () => { fit(); draw(); };
+$("btn-help").onclick = () => alert(
+`Ashen Sanctum prefab editor
+
+A prefab is a hand-made room the game stamps into its random dungeons. It fills the middle of a room; the room
+keeps a ring of floor all round it, where the corridors join, so a prefab can never block the way.
+
+Ground: Floor, Wall, Water, Lava, and Act scenery ('d': a gravestone in Act 1, an ice crystal in Act 2, cog piles
+in Act 4, coral in Act 5...). Props: real props by name; they block the cells under them.
+Markers are rolled every time a map is made: monster pack (the dungeon's own monsters), champion pack, elite and
+minions, shrine (random blessing), breakables, loot pile.
+
+Tags: themes (none = any dungeon), weight (how often against the others), max per floor, and whether it may be
+turned and mirrored (eight ways from one drawing).
+
+Views: Design (edit), Every way round (each turn in the smallest room it fits), In a map (a sketch of a random
+dungeon with it in every room it fits; roll the seed). The real generator differs in layout, not in the rules.
+
+Mouse: wheel = zoom, right / middle drag or Space+drag = pan. Shift-drag paints a rectangle.
+Keys: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save, F fit, V next view, R roll the seed, 1 paint · 2 prop · 3 erase · 4 pan.
+
+Save writes prefabs/<name>.json; the game reads that folder when it starts (a file with a built-in prefab's name
+replaces it). Test it: dev-build.sh run --prefab <name>  (it goes in every room it fits; you start beside one).`);
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); $("btn-undo").click(); }
+  else if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); $("btn-redo").click(); }
+  else if ((e.ctrlKey || e.metaKey) && k === "s") { e.preventDefault(); save(); }
+  else if (e.ctrlKey || e.metaKey || e.altKey) return;
+  else if (k === " ") { spaceDown = true; e.preventDefault(); }
+  else if (k === "f") { fit(); draw(); }
+  else if (k === "v") { const v = ["design", "ways", "map"]; setView(v[(v.indexOf(viewMode) + 1) % 3]); }
+  else if (k === "r" && viewMode !== "design") $("btn-roll").click();
+  else if ("1234".includes(k)) setTool(["paint", "prop", "erase", "pan"][+k - 1]);
+});
+window.addEventListener("keyup", e => { if (e.key === " ") spaceDown = false; });
+if (!C) msg("catalog.js is missing: run the game with --export-catalog to write it", true);
+resize();
+</script>
+</body>
+</html>

@@ -227,6 +227,9 @@ fn main() -> Result<(), String> {
     if let Some(i) = args.iter().position(|a| a == "--snapshot" || a == "--selftest") {
         let dir = args.get(i + 1).map(String::as_str).filter(|d| !d.starts_with("--"));
         let dir = if args[i] == "--snapshot" { Some(dir.unwrap_or("snapshots")) } else { None };
+        if let (Some(d), Some(name)) = (dir, args.iter().position(|a| a == "--prefab").and_then(|j| args.get(j + 1))) {
+            std::process::exit(snapshot::prefab_shot(name, d, tall));
+        }
         std::process::exit(snapshot::run(dir, tall));
     }
     let sdl = sdl2::init()?;
@@ -279,7 +282,7 @@ fn main() -> Result<(), String> {
     }
     // The title screen and character select (heroes in heroes/), unless a test flag skips them:
     // --new / --act2 / --vampire / --sorceress / --level use the old single save.txt flow.
-    let skip_menu = ["--new", "--act2", "--act3", "--act4", "--act5", "--act6", "--act7", "--vampire", "--sorceress", "--inventor", "--valkyrie", "--berserker", "--reaper", "--druid", "--inquisitor", "--level"].iter().any(|f| args.iter().any(|a| a == f));
+    let skip_menu = ["--new", "--act2", "--act3", "--act4", "--act5", "--act6", "--act7", "--vampire", "--sorceress", "--inventor", "--valkyrie", "--berserker", "--reaper", "--druid", "--inquisitor", "--level", "--prefab"].iter().any(|f| args.iter().any(|a| a == f));
     let mut menu: Option<menu::Menu> = if skip_menu { None } else { Some(menu::Menu::new(save::list_heroes())) };
     // Continue the saved character (fresh world from the same seed), unless --new.
     let saved = if menu.is_some() || args.iter().any(|a| a == "--new") { None } else { save::read() };
@@ -353,6 +356,19 @@ fn main() -> Result<(), String> {
         match levels::id_from_name(name) {
             Some(id) => game.debug_goto(id),
             None => eprintln!("--level: unknown level {name:?} (try overworld, bone_crypt_floor1, ...)"),
+        }
+    }
+    // --prefab <name>: test a prefab (prefabs/<name>.json): it fills every dungeon room it fits, and you start
+    // beside the first one.
+    if let Some(name) = args.iter().position(|a| a == "--prefab").and_then(|i| args.get(i + 1)) {
+        match prefab::force(name) {
+            Ok(()) => {
+                let themes: Vec<world::Theme> = prefab::all().iter().find(|p| &p.name == name).map(|p| p.themes.clone()).unwrap_or_default();
+                if !game.debug_goto_prefab(|t| themes.is_empty() || themes.contains(&t)) {
+                    eprintln!("--prefab: {name} didn't fit any dungeon room");
+                }
+            }
+            Err(e) => eprintln!("--prefab: {e}"),
         }
     }
     if args.iter().any(|a| a == "--cheats") {

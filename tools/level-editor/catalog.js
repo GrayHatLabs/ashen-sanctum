@@ -5,6 +5,11 @@ window.CATALOG = {
       "act": 0,
       "boss": "boss_bone",
       "floors": 2,
+      "monsters": [
+        "skeleton",
+        "zombie",
+        "archer"
+      ],
       "name": "THE BONE CRYPT",
       "slug": "bone_crypt",
       "theme": "crypt",
@@ -14,6 +19,11 @@ window.CATALOG = {
       "act": 0,
       "boss": "boss_plague",
       "floors": 2,
+      "monsters": [
+        "zombie",
+        "goblin",
+        "wolf"
+      ],
       "name": "THE ROTTING WARRENS",
       "slug": "rotting_warrens",
       "theme": "warrens",
@@ -23,6 +33,11 @@ window.CATALOG = {
       "act": 0,
       "boss": "boss_hex",
       "floors": 3,
+      "monsters": [
+        "archer",
+        "skeleton",
+        "goblin"
+      ],
       "name": "THE HEXED CATACOMBS",
       "slug": "hexed_catacombs",
       "theme": "catacombs",
@@ -32,6 +47,12 @@ window.CATALOG = {
       "act": 0,
       "boss": "boss_ashking",
       "floors": 3,
+      "monsters": [
+        "goblin",
+        "skeleton",
+        "archer",
+        "zombie"
+      ],
       "name": "THE ASHEN SANCTUM",
       "slug": "ashen_sanctum",
       "theme": "sanctum",
@@ -41,6 +62,11 @@ window.CATALOG = {
       "act": 1,
       "boss": "boss_giant",
       "floors": 2,
+      "monsters": [
+        "raider",
+        "ice_troll",
+        "raider"
+      ],
       "name": "THE FROZEN MINES",
       "slug": "frozen_mines",
       "theme": "mines",
@@ -50,6 +76,11 @@ window.CATALOG = {
       "act": 1,
       "boss": "boss_yeti",
       "floors": 2,
+      "monsters": [
+        "frost_wolf",
+        "yeti",
+        "frost_wolf"
+      ],
       "name": "THE HOWLING CAVES",
       "slug": "howling_caves",
       "theme": "icecaves",
@@ -59,6 +90,11 @@ window.CATALOG = {
       "act": 1,
       "boss": "boss_witch",
       "floors": 3,
+      "monsters": [
+        "ice_wraith",
+        "raider",
+        "ice_troll"
+      ],
       "name": "THE RIME TEMPLE",
       "slug": "rime_temple",
       "theme": "rime",
@@ -68,6 +104,12 @@ window.CATALOG = {
       "act": 1,
       "boss": "boss_dragon",
       "floors": 3,
+      "monsters": [
+        "ice_wraith",
+        "yeti",
+        "ice_troll",
+        "frost_wolf"
+      ],
       "name": "THE GLACIER'S HEART",
       "slug": "glaciers_heart",
       "theme": "glacier",
@@ -77,6 +119,11 @@ window.CATALOG = {
       "act": 2,
       "boss": "boss_ossric",
       "floors": 2,
+      "monsters": [
+        "ghoul",
+        "skeleton",
+        "cultist"
+      ],
       "name": "THE SUNKEN CHAPEL",
       "slug": "sunken_chapel",
       "theme": "chapel",
@@ -86,6 +133,11 @@ window.CATALOG = {
       "act": 2,
       "boss": "boss_grimhilde",
       "floors": 2,
+      "monsters": [
+        "banshee",
+        "cultist",
+        "skeleton"
+      ],
       "name": "THE GALLOWS CATACOMBS",
       "slug": "gallows_catacombs",
       "theme": "gallows",
@@ -95,6 +147,12 @@ window.CATALOG = {
       "act": 2,
       "boss": "boss_malgrave",
       "floors": 3,
+      "monsters": [
+        "ghoul",
+        "archer",
+        "werewolf",
+        "skeleton"
+      ],
       "name": "THE BARROW OF KNIGHTS",
       "slug": "barrow_of_knights",
       "theme": "barrow",
@@ -104,6 +162,12 @@ window.CATALOG = {
       "act": 2,
       "boss": "boss_vardak",
       "floors": 3,
+      "monsters": [
+        "werewolf",
+        "cultist",
+        "banshee",
+        "wisp"
+      ],
       "name": "CASTLE VARDAK",
       "slug": "castle_vardak",
       "theme": "castle",
@@ -113,6 +177,11 @@ window.CATALOG = {
       "act": 3,
       "boss": "boss_forgemother",
       "floors": 2,
+      "monsters": [
+        "boiler_brute",
+        "brass_scarab",
+        "ordinal"
+      ],
       "name": "THE FOUNDRY OF SOULS",
       "slug": "foundry_of_souls",
       "theme": "foundry",
@@ -122,6 +191,12 @@ window.CATALOG = {
       "act": 3,
       "boss": "boss_cantor",
       "floors": 2,
+      "monsters": [
+        "inquisitor",
+        "gearwraith",
+        "ordinal",
+        "ordinal_prism"
+      ],
       "name": "THE CHOIR ENGINE",
       "slug": "choir_engine",
       "theme": "choir",
@@ -131,6 +206,12 @@ window.CATALOG = {
       "act": 3,
       "boss": "boss_archivist",
       "floors": 3,
+      "monsters": [
+        "gearwraith",
+        "spring_jack",
+        "inquisitor",
+        "clock_crow"
+      ],
       "name": "THE ARCHIVE OF GEARS",
       "slug": "archive_of_gears",
       "theme": "archive",
@@ -140,6 +221,13 @@ window.CATALOG = {
       "act": 3,
       "boss": "boss_clockmaker",
       "floors": 3,
+      "monsters": [
+        "spring_jack",
+        "boiler_brute",
+        "brass_scarab",
+        "ordinal_prism",
+        "ordinal"
+      ],
       "name": "THE HEART OF THE CLOCK",
       "slug": "heart_of_the_clock",
       "theme": "clock",
@@ -149,6 +237,11 @@ window.CATALOG = {
       "act": 4,
       "boss": "boss_dregmoor",
       "floors": 2,
+      "monsters": [
+        "drowned_sailor",
+        "merrow",
+        "shellguard"
+      ],
       "name": "THE WRECK OF THE SOVEREIGN",
       "slug": "wreck_of_the_sovereign",
       "theme": "wreck",
@@ -158,6 +251,12 @@ window.CATALOG = {
       "act": 4,
       "boss": "boss_nacre",
       "floors": 2,
+      "monsters": [
+        "siren",
+        "jelly_drift",
+        "merrow",
+        "shellguard"
+      ],
       "name": "THE CORAL CATHEDRAL",
       "slug": "coral_cathedral",
       "theme": "reef",
@@ -167,6 +266,12 @@ window.CATALOG = {
       "act": 4,
       "boss": "boss_angler",
       "floors": 3,
+      "monsters": [
+        "anglerlurk",
+        "ink_horror",
+        "jelly_drift",
+        "drowned_sailor"
+      ],
       "name": "THE MIDNIGHT TRENCH",
       "slug": "midnight_trench",
       "theme": "trench",
@@ -176,6 +281,13 @@ window.CATALOG = {
       "act": 4,
       "boss": "boss_leviathan",
       "floors": 3,
+      "monsters": [
+        "merrow",
+        "siren",
+        "ink_horror",
+        "shellguard",
+        "anglerlurk"
+      ],
       "name": "THE DROWNED SANCTUM",
       "slug": "drowned_sanctum",
       "theme": "drowned",
@@ -185,6 +297,11 @@ window.CATALOG = {
       "act": 5,
       "boss": "boss_vael",
       "floors": 2,
+      "monsters": [
+        "fallen_seraph",
+        "sun_zealot",
+        "gilded_sentinel"
+      ],
       "name": "THE BROKEN CHOIR",
       "slug": "broken_choir",
       "theme": "seraph",
@@ -194,6 +311,11 @@ window.CATALOG = {
       "act": 5,
       "boss": "boss_tempest",
       "floors": 2,
+      "monsters": [
+        "storm_drake",
+        "ash_harpy",
+        "ophanim"
+      ],
       "name": "THE STORM SPIRE",
       "slug": "storm_spire",
       "theme": "spire",
@@ -203,6 +325,12 @@ window.CATALOG = {
       "act": 5,
       "boss": "boss_ophan",
       "floors": 3,
+      "monsters": [
+        "ophanim",
+        "fallen_seraph",
+        "sun_zealot",
+        "gilded_sentinel"
+      ],
       "name": "THE WHEEL OF EYES",
       "slug": "wheel_of_eyes",
       "theme": "wheel",
@@ -212,6 +340,13 @@ window.CATALOG = {
       "act": 5,
       "boss": "boss_solanthos",
       "floors": 3,
+      "monsters": [
+        "fallen_seraph",
+        "sun_zealot",
+        "gilded_sentinel",
+        "storm_drake",
+        "ophanim"
+      ],
       "name": "THE TRUE SANCTUM",
       "slug": "true_sanctum",
       "theme": "zenith",
@@ -221,6 +356,11 @@ window.CATALOG = {
       "act": 0,
       "boss": "boss_wellwitch",
       "floors": 2,
+      "monsters": [
+        "zombie",
+        "skeleton",
+        "goblin"
+      ],
       "name": "THE CHARNEL WELL",
       "slug": "charnel_well",
       "theme": "warrens",
@@ -230,6 +370,9 @@ window.CATALOG = {
       "act": 0,
       "boss": "boss_firewyrm",
       "floors": 1,
+      "monsters": [
+        "goblin"
+      ],
       "name": "THE WYRM'S HOARD",
       "slug": "wyrms_hoard",
       "theme": "sanctum",
@@ -239,6 +382,11 @@ window.CATALOG = {
       "act": 1,
       "boss": "boss_hrolf",
       "floors": 2,
+      "monsters": [
+        "raider",
+        "ice_wraith",
+        "frost_wolf"
+      ],
       "name": "THE ICEBOUND LONGSHIP",
       "slug": "icebound_longship",
       "theme": "wreck",
@@ -248,6 +396,11 @@ window.CATALOG = {
       "act": 2,
       "boss": "boss_gravedigger",
       "floors": 2,
+      "monsters": [
+        "ghoul",
+        "skeleton",
+        "ghoul"
+      ],
       "name": "THE GRAVEDIGGER'S CELLAR",
       "slug": "gravediggers_cellar",
       "theme": "barrow",
@@ -257,6 +410,11 @@ window.CATALOG = {
       "act": 2,
       "boss": "boss_elspeth",
       "floors": 1,
+      "monsters": [
+        "banshee",
+        "wisp",
+        "ghoul"
+      ],
       "name": "THE HOLLOW MANOR",
       "slug": "hollow_manor",
       "theme": "castle",
@@ -266,6 +424,11 @@ window.CATALOG = {
       "act": 3,
       "boss": "boss_junkgolem",
       "floors": 2,
+      "monsters": [
+        "brass_scarab",
+        "boiler_brute",
+        "clock_crow"
+      ],
       "name": "THE SCRAPHEAP LABYRINTH",
       "slug": "scrapheap_labyrinth",
       "theme": "foundry",
@@ -275,6 +438,11 @@ window.CATALOG = {
       "act": 4,
       "boss": "boss_barnacle",
       "floors": 2,
+      "monsters": [
+        "shellguard",
+        "merrow",
+        "jelly_drift"
+      ],
       "name": "THE PEARL GROTTO",
       "slug": "pearl_grotto",
       "theme": "reef",
@@ -284,6 +452,11 @@ window.CATALOG = {
       "act": 5,
       "boss": "boss_astronomer",
       "floors": 2,
+      "monsters": [
+        "ophanim",
+        "fallen_seraph",
+        "sun_zealot"
+      ],
       "name": "THE FALLEN OBSERVATORY",
       "slug": "fallen_observatory",
       "theme": "wheel",
@@ -293,6 +466,11 @@ window.CATALOG = {
       "act": 6,
       "boss": "boss_architect",
       "floors": 2,
+      "monsters": [
+        "chaos_knight",
+        "chaos_blob",
+        "unmade"
+      ],
       "name": "THE UNFINISHED CATHEDRAL",
       "slug": "unfinished_cathedral",
       "theme": "unfinished",
@@ -302,6 +480,10 @@ window.CATALOG = {
       "act": 6,
       "boss": "boss_grumbleguts",
       "floors": 2,
+      "monsters": [
+        "chaos_toad",
+        "chaos_blob"
+      ],
       "name": "THE TOAD KING'S WARREN",
       "slug": "toad_kings_warren",
       "theme": "toadwarren",
@@ -311,6 +493,11 @@ window.CATALOG = {
       "act": 6,
       "boss": "boss_mirrorabbot",
       "floors": 3,
+      "monsters": [
+        "chaos_knight",
+        "unmade",
+        "chaos_toad"
+      ],
       "name": "THE HALL OF MIRRORS",
       "slug": "hall_of_mirrors",
       "theme": "mirrorhall",
@@ -320,6 +507,12 @@ window.CATALOG = {
       "act": 6,
       "boss": "boss_ylgrath",
       "floors": 3,
+      "monsters": [
+        "chaos_knight",
+        "unmade",
+        "chaos_toad",
+        "chaos_blob"
+      ],
       "name": "THE UNSHAPED THRONE",
       "slug": "unshaped_throne",
       "theme": "unfinished",
@@ -329,6 +522,11 @@ window.CATALOG = {
       "act": 6,
       "boss": "boss_dicesaint",
       "floors": 2,
+      "monsters": [
+        "chaos_toad",
+        "unmade",
+        "chaos_knight"
+      ],
       "name": "THE PROBABILITY VAULT",
       "slug": "probability_vault",
       "theme": "mirrorhall",
@@ -2569,6 +2767,42 @@ window.CATALOG = {
       "name": "THE CUTTER"
     }
   ],
+  "prefab": {
+    "decor": [
+      [
+        "rock1",
+        "gravestone"
+      ],
+      [
+        "ice_crystal",
+        "rock_snow"
+      ],
+      [
+        "gravestone",
+        "glow_shrooms"
+      ],
+      [
+        "cog_pile",
+        "steam_vent",
+        "gas_lamp"
+      ],
+      [
+        "coral1",
+        "coral2",
+        "kelp1"
+      ],
+      [
+        "angel_statue",
+        "sky_lamp",
+        "marble_ruin"
+      ],
+      [
+        "glow_shrooms",
+        "rock1"
+      ]
+    ],
+    "max_side": 16
+  },
   "props": [
     {
       "h": 1,

@@ -601,6 +601,40 @@ pub fn run(dir: Option<&str>, tall: bool) -> i32 {
     0
 }
 
+/// `--prefab <name> --snapshot <dir>`: one picture of a prefab in the game (it's in every room it fits), from
+/// the first prefab room's ring. The editor's Prefab mode suggests it for checking a design without playing.
+pub fn prefab_shot(name: &str, dir: &str, tall: bool) -> i32 {
+    if let Err(e) = crate::prefab::force(name) {
+        eprintln!("--prefab: {e}");
+        return 1;
+    }
+    let mut g = Game::new(7, if tall { SH_TALL } else { SH_WIDE });
+    let themes: Vec<crate::world::Theme> = crate::prefab::all().iter().find(|p| p.name == name).map(|p| p.themes.clone()).unwrap_or_default();
+    if !g.debug_goto_prefab(|t| themes.is_empty() || themes.contains(&t)) {
+        eprintln!("--prefab: {name} didn't fit any dungeon room");
+        return 1;
+    }
+    (g.banner_t, g.message, g.notice) = (0.0, None, None);
+    for _ in 0..2 {
+        g.update(&Input::default());
+        g.sfx.clear();
+    }
+    let mut scr = Screen::new(if tall { SH_TALL } else { SH_WIDE });
+    g.draw(&mut scr);
+    let _ = std::fs::create_dir_all(dir);
+    let path = format!("{dir}/prefab_{name}.bmp");
+    match write_bmp(&path, &scr) {
+        Ok(()) => {
+            println!("wrote {path}: {}", g.level_name);
+            0
+        }
+        Err(e) => {
+            eprintln!("--prefab: couldn't write {path}: {e}");
+            1
+        }
+    }
+}
+
 /// One frame per area and feature, for eyeballing art and layout.
 fn staged(d: &str, h: i32, scr: &mut Screen) {
     let save = |g: &mut Game, scr: &mut Screen, name: &str| {

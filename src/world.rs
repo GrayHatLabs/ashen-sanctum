@@ -2653,7 +2653,8 @@ pub fn dungeon_floor(k: usize, floor: usize, seed: u64) -> Level {
     let mut used: Vec<(String, u32)> = vec![];
     let mut made = vec![false; rooms.len()];
     for (i, r) in rooms.iter().enumerate().take(rooms_with_mobs).skip(1) {
-        if used.iter().map(|u| u.1).sum::<u32>() >= PREFABS_PER_FLOOR || !prng.chance(PREFAB_CHANCE) {
+        let chance = if crate::prefab::forced().is_some() { 1.0 } else { PREFAB_CHANCE };
+        if used.iter().map(|u| u.1).sum::<u32>() >= PREFABS_PER_FLOOR || !prng.chance(chance) {
             continue;
         }
         if let Some((p, o)) = crate::prefab::pick(def.theme, r, &used, &mut prng) {

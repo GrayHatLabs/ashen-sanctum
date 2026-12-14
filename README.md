@@ -550,6 +550,18 @@ Click **Open levels folder**, pick `D:\projects\AshenSanctum\levels`, choose a m
 starting points are in `levels/generated/`), edit, **Save**. The game uses `levels/<name>.json`
 instead of the generated map. Test with `--level <name>`. Details: `docs/LEVEL_FORMAT.md`.
 
+**Prefabs** are hand-made rooms the game mixes into its random dungeons, rolled fresh each time
+(monster packs, champions, elites, shrines, loot). Draw them in the editor's **Prefab mode**:
+
+```powershell
+D:\projects\AshenSanctum\scripts\level-editor.ps1 -Prefab
+```
+
+Click **Open prefabs folder**, pick `D:\projects\AshenSanctum\prefabs`, draw, check it **Every way
+round** and **In a map**, **Save**. Test with `--prefab <name>` (it goes in every room it fits and you
+start beside one), or get a picture without playing: `--prefab <name> --snapshot <dir>`. Details:
+`docs/PREFABS_PLAN.md`.
+
 ## Saving
 
 Your character saves automatically (whenever you reach the overworld, after boss kills and
