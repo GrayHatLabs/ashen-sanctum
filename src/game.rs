@@ -23,6 +23,9 @@ pub const RUN_SPEED: f32 = 6.5;
 pub const FIREBALL_COST: f32 = 5.0;
 const FIREBALL_SPEED: f32 = 10.0;
 pub const CAST_TIME: f32 = 0.32;
+/// How long an act's painted card holds after arriving (seconds), and its fade into the scene at the end.
+pub const ACT_CARD: f32 = 3.0;
+pub const ACT_CARD_FADE: f32 = 0.6;
 /// Free fallback bolt when out of mana.
 const EMBER_SPEED: f32 = 13.0;
 const EMBER_CAST_TIME: f32 = 0.4;
@@ -862,6 +865,8 @@ pub struct Game {
     pub(crate) hover: Option<usize>,
     pub(crate) hover_npc: Option<usize>,
     pub(crate) banner_t: f32,
+    /// The painted act card on screen: (act, seconds left). The real game only (see `show_act_card`).
+    pub act_card: Option<(usize, f32)>,
     pub(crate) level_up_t: f32,
     pub(crate) view_h: i32,
     pub(crate) light_ready: bool,
@@ -1032,6 +1037,7 @@ impl Game {
             hover: None,
             hover_npc: None,
             banner_t: 7.0,
+            act_card: None,
             level_up_t: 0.0,
             view_h,
             light_ready: false,
@@ -1472,6 +1478,25 @@ impl Game {
         } else {
             self.go_to(id, from);
         }
+    }
+
+    /// Which act a trip is headed to (for the act's painting on the loading card).
+    pub fn travel_act(&self) -> Option<usize> {
+        self.pending_travel.as_ref().map(|t| match *t {
+            Travel::Go(id, _) | Travel::Waypoint(id) | Travel::Back(id, ..) => id.act(),
+            Travel::Town(act) => act,
+        })
+    }
+
+    /// Shows the painted card of the act you are in (after loading a hero, starting one, or crossing into an act).
+    pub fn show_act_card(&mut self) {
+        self.act_card = Some((self.level.act(), ACT_CARD));
+    }
+
+    /// Which act's ending to tell (0 = the Ash King's): the furthest one won.
+    pub fn ending_act(&self) -> usize {
+        let q = &self.quest;
+        [q.stage2, q.stage3, q.stage4, q.stage5, q.stage6, q.stage7].iter().rposition(|&s| s >= 3).map_or(0, |i| i + 1)
     }
 
     /// Where a trip is headed (for the loading card).
@@ -1979,6 +2004,7 @@ impl Game {
         // A trip asked for last frame, now that the loading card is on screen.
         if let Some(t) = self.pending_travel.take() {
             let msg = self.message.take();
+            let act_before = self.level.act();
             match t {
                 Travel::Go(id, from) => self.go_to(id, from),
                 Travel::Town(act) => {
@@ -1995,7 +2021,24 @@ impl Game {
             if msg.is_some() {
                 self.message = msg;
             }
+            if self.level.act() != act_before {
+                self.show_act_card();
+            }
             return;
+        }
+        // The act card: any button skips it once it has been up a moment. Alone, the world waits behind it;
+        // in a party the others keep playing, so it only shows.
+        if let Some((_, t)) = self.act_card.as_mut() {
+            *t -= DT;
+            let skip = ACT_CARD - *t > 0.5 && (inp.confirm || inp.lmb || inp.rmb || inp.cast || inp.cast2);
+            if skip && *t > ACT_CARD_FADE {
+                *t = ACT_CARD_FADE;
+            }
+            if *t <= 0.0 {
+                self.act_card = None;
+            } else if self.allies.is_empty() {
+                return;
+            }
         }
         self.tick += 1;
         self.banner_t = (self.banner_t - DT).max(0.0);
@@ -4953,6 +4996,45 @@ mod tests {
         g.update(&Input::default());
         assert_ne!(g.level, here, "and then you're there");
         assert!(g.travel_label().is_none());
+    }
+
+    #[test]
+    fn crossing_into_another_act_shows_its_painted_card() {
+        let mut g = Game::new(7, 360);
+        g.defer_travel = true;
+        // Within an act: no card.
+        g.travel(LevelId::Dungeon(0, 0));
+        assert_eq!(g.travel_act(), Some(0));
+        g.update(&Input::default());
+        assert!(g.act_card.is_none());
+        // Into Act 2: the loading card knows where it's going, then the act card holds and the world waits.
+        g.travel(LevelId::Frostmarch);
+        assert_eq!(g.travel_act(), Some(1));
+        g.update(&Input::default());
+        assert_eq!(g.level, LevelId::Frostmarch);
+        assert_eq!(g.act_card.map(|c| c.0), Some(1));
+        let tick = g.tick;
+        g.update(&Input::default());
+        assert_eq!(g.tick, tick, "alone, the world waits behind the card");
+        // A click right away doesn't skip it; a moment later it does (into the fade), and then it's gone.
+        g.update(&Input { lmb: true, ..Input::default() });
+        assert!(g.act_card.unwrap().1 > ACT_CARD_FADE);
+        for _ in 0..40 {
+            g.update(&Input::default());
+        }
+        g.update(&Input { confirm: true, ..Input::default() });
+        assert!(g.act_card.unwrap().1 <= ACT_CARD_FADE);
+        for _ in 0..60 {
+            g.update(&Input::default());
+        }
+        assert!(g.act_card.is_none());
+        assert!(g.tick > tick, "and the world goes on");
+        // The ending told is the furthest act won.
+        assert_eq!(g.ending_act(), 0);
+        g.quest.stage4 = 3;
+        assert_eq!(g.ending_act(), 3);
+        g.quest.stage7 = 3;
+        assert_eq!(g.ending_act(), 6);
     }
 
     #[test]

@@ -497,7 +497,10 @@ impl Menu {
         scr.fill(0, 0, w, h, rgb(0x08060a));
         // The handheld's 4:3 screen has its own cut of the painting.
         let tall = h > 400;
-        if let Some(bg) = if tall { art.item("title_bg_tall").or_else(|| art.item("title_bg")) } else { art.item("title_bg") } {
+        // Choosing and making heroes: the sanctuary of pedestals (tools/paintings.py) behind the cards.
+        let heroes = matches!(self.stage, Stage::Heroes | Stage::Delete(_) | Stage::Create | Stage::Name);
+        if heroes && crate::render::draw_painting(scr, art, "paint_heroes", 0.5, 0.0) {
+        } else if let Some(bg) = if tall { art.item("title_bg_tall").or_else(|| art.item("title_bg")) } else { art.item("title_bg") } {
             let s = (w as f32 / bg.w as f32).max(h as f32 / bg.h as f32);
             let dim = if self.stage == Stage::Title { 0.08 } else { 0.6 };
             let (dw, dh) = ((bg.w as f32 * s) as i32, (bg.h as f32 * s) as i32);

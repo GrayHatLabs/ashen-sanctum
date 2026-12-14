@@ -186,6 +186,15 @@ without errors) but not played by a human yet. Nothing is HW yet.
 | Art: sprite (v2) + 4 animations; the halo (spikes and an arching band) and darkened-gold armor painted on every frame by `tools/inquisitor_halo.py`; portrait built from the sprite (`tools/inquisitor_portrait.py`) | S | The user's design |
 | Bot: all four acts (`scripts/bot-hero.sh inquisitor`) | H | |
 
+## Painted act cards and endings (2026-12-14)
+
+| Feature | Status | Notes |
+|---|---|---|
+| A painting per act (PixelLab Pro, 688x384, `tools/paintings.py` in the art repo) on the loading card of any trip into another act, then an act card ("ACT IV", the town) that holds 3 s and fades into the scene; also after loading or starting a hero. Any button skips it after 0.5 s. Alone the world waits behind it; in a party it only shows | H S | Unit test: crossing acts, pause, skip, fade. Snapshots `act_card_*` |
+| A painting per act ending behind the epilogue (`Game::ending_act`, `story::EPILOGUES`) | S | Snapshots `ending_1..7` |
+| Hero select / new hero: a painted sanctuary of pedestals behind the cards | S | Snapshots `menu_*` |
+| Fallbacks: no painting, the old plain loading card, black veil and title painting | H | |
+
 ## The Storm Warden class (2026-12-13)
 
 | Feature | Status | Notes |

@@ -74,6 +74,8 @@ Project rules and reference. Read this before every major change.
   Request 5 directions (S, SE, E, NE, N); `pack.py` mirrors the other 3.
 - Tiles: `create-isometric-tile`, 32 px (32x16 diamond). Walls are one block stacked 3x by `pack.py`.
 - Anything missing falls back to the code-drawn sprites in `src/sprites.rs`.
+- Paintings (act cards, endings, hero-select backdrop): `tools/paintings.py` (PixelLab Pro `generate-image-v2`,
+  688x384, 25 generations each), packed as items `paint_*`, drawn by `render::draw_painting` / `draw_act_card`.
 - MVP art budget: ~400 generations (user-approved 2026-09-30). Log: `generated/ashen_usage.log`,
   `python tools/gen.py spent`.
 

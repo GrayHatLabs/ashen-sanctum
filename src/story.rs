@@ -1050,6 +1050,9 @@ pub const EPILOGUE7: [&str; 4] = [
     "THANK YOU FOR PLAYING ASHEN SANCTUM.",
 ];
 
+/// Every act's ending, by act (0 = the Ash King's).
+pub const EPILOGUES: [[&str; 4]; 7] = [EPILOGUE, EPILOGUE2, EPILOGUE3, EPILOGUE4, EPILOGUE5, EPILOGUE6, EPILOGUE7];
+
 /// Ylgrath, beaten without the Stillpoint: he gloats, lets slip what he fears, and flees (churnfolk.rs).
 pub const YLGRATH_FLEES: [&str; 3] = [
     "(THE STORM THAT WAS YLGRATH COMES APART... AND LAUGHS, FROM EVERYWHERE AT ONCE.)",

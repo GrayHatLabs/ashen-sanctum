@@ -2,7 +2,7 @@
 use crate::art::{Art, CharArt};
 use crate::dungeon::Tile;
 use crate::game::{
-    xp_to_next, Drop, Game, PKind, Pickup, State, CAST_TIME, FIREBALL_COST, HUD_H, MAX_FOOD, MAX_STAMINA,
+    xp_to_next, Drop, Game, PKind, Pickup, State, ACT_CARD_FADE, CAST_TIME, FIREBALL_COST, HUD_H, MAX_FOOD, MAX_STAMINA,
 };
 use crate::gfx::{add, mix, rgb, Align, Fx, Screen, Sprite, BLACK, WHITE};
 use crate::iso;
@@ -16,6 +16,11 @@ const LOW_WALL: i32 = 8;
 impl Game {
     pub fn draw(&mut self, scr: &mut Screen) {
         if let Some(name) = self.travel_label() {
+            // Into another act: its painting, as D2 does (the plain card when there is none).
+            let act = self.travel_act().unwrap_or(self.level.act());
+            if act != self.level.act() && draw_act_card(scr, &self.art, act, &format!("{name}  -  LOADING..."), 1.0) {
+                return;
+            }
             draw_loading(scr, &name);
             return;
         }
@@ -26,6 +31,12 @@ impl Game {
             let lens = self.merge_ally_fx();
             self.draw_scene(scr);
             self.split_ally_fx(lens);
+        }
+        // The act card after arriving in an act (or loading a hero): it holds, then fades into the scene.
+        if let Some((act, t)) = self.act_card {
+            let a = (t / ACT_CARD_FADE).min(1.0);
+            let line = Game::waypoint_name(LevelId::land(act));
+            draw_act_card(scr, &self.art, act, &line, a);
         }
     }
 
@@ -2890,22 +2901,14 @@ impl Game {
                 }
             }
             State::Victory(t) => {
-                scr.blend(0, 0, w, top, BLACK, (t * 0.3).min(0.7));
-                let epilogue = if self.quest.stage7 >= 3 {
-                    story::EPILOGUE7
-                } else if self.quest.stage6 >= 3 {
-                    story::EPILOGUE6
-                } else if self.quest.stage5 >= 3 {
-                    story::EPILOGUE5
-                } else if self.quest.stage4 >= 3 {
-                    story::EPILOGUE4
-                } else if self.quest.stage3 >= 3 {
-                    story::EPILOGUE3
-                } else if self.quest.stage2 >= 3 {
-                    story::EPILOGUE2
-                } else {
-                    story::EPILOGUE
-                };
+                // The act's ending painting fades in behind the words (darkened so they read); a plain veil
+                // when there is none.
+                let ending = self.ending_act();
+                let fade = (t * 0.5).min(1.0);
+                if !draw_painting(scr, &self.art, &format!("paint_end{}", ending + 1), 0.45, if fade >= 1.0 { 0.0 } else { fade.max(0.01) }) {
+                    scr.blend(0, 0, w, top, BLACK, (t * 0.3).min(0.7));
+                }
+                let epilogue = story::EPILOGUES[ending];
                 // The first line is the title: as big as fits the screen in two lines; the rest flow below it.
                 let fit = |sc: i32| story::wrap(epilogue[0], ((w - 24) / crate::gfx::text_width("M", sc).max(1)) as usize);
                 let tsc = (1..=3).rev().find(|&sc| fit(sc).len() <= 2).unwrap_or(1);
@@ -3497,6 +3500,39 @@ pub fn class_sheet(c: crate::skills::Class) -> &'static str {
         Class::Warden => "warden_hero",
         Class::Sorceress => "mage",
     }
+}
+
+/// A painting (the art repo's tools/paintings.py) scaled to cover the screen, centred. `dim` darkens it toward
+/// black; `alpha` (0 = opaque) lays it over what is already drawn. False when the art has no such painting.
+pub fn draw_painting(scr: &mut Screen, art: &Art, name: &str, dim: f32, alpha: f32) -> bool {
+    let Some(bg) = art.item(name) else { return false };
+    let (w, h) = (scr.w, scr.h);
+    let s = (w as f32 / bg.w as f32).max(h as f32 / bg.h as f32);
+    let (dw, dh) = ((bg.w as f32 * s) as i32, (bg.h as f32 * s) as i32);
+    let (x, y) = (w / 2 - dw / 2 + (bg.ax as f32 * s) as i32, h / 2 - dh / 2 + (bg.ay as f32 * s) as i32);
+    scr.blit_scaled(bg, x, y, s, Fx { tint: BLACK, tint_a: dim, alpha, ..Fx::default() });
+    true
+}
+
+/// The act's painted card (D2's act loading screen): its painting, "ACT IV" and a line under it. `a` fades the
+/// card over the scene (1 = solid). False (nothing drawn) when the act has no painting: the caller falls back.
+pub fn draw_act_card(scr: &mut Screen, art: &Art, act: usize, line: &str, a: f32) -> bool {
+    const ROMAN: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
+    let alpha = if a >= 1.0 { 0.0 } else { a.max(0.01) };
+    if !draw_painting(scr, art, &format!("paint_act{}", act + 1), 0.0, alpha) {
+        return false;
+    }
+    let (w, h) = (scr.w, scr.h);
+    // A dark band for the words, fading up from the bottom.
+    for k in 0..8 {
+        scr.blend(0, h - 76 + k * 6, w, 6, BLACK, (0.12 + k as f32 * 0.08) * a);
+    }
+    scr.blend(0, h - 28, w, 28, BLACK, 0.7 * a);
+    let title = format!("ACT {}", ROMAN[act.min(6)]);
+    scr.text(&title, w / 2 + 1, h - 61, mix(BLACK, rgb(0x1a0c06), a), Align::Center, 2);
+    scr.text(&title, w / 2, h - 62, mix(BLACK, rgb(0xe0a850), a), Align::Center, 2);
+    scr.text(line, w / 2, h - 34, mix(BLACK, rgb(0xd8c8a8), a), Align::Center, 1);
+    true
 }
 
 /// The loading card: shown while a map is built, and at startup while the art is unpacked.

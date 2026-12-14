@@ -845,6 +845,35 @@ fn staged(d: &str, h: i32, scr: &mut Screen) {
             write_bmp(&format!("{d}/server_{which}.bmp"), scr).expect("write snapshot");
         }
     }
+    // The painted act cards (loading into an act), the card fading into the town, and every act's ending.
+    {
+        let g = Game::new(7, h);
+        for act in 0..7 {
+            let line = format!("{}  -  LOADING...", Game::waypoint_name(crate::world::LevelId::land(act)));
+            if !crate::render::draw_act_card(scr, &g.art, act, &line, 1.0) {
+                crate::render::draw_loading(scr, &line);
+            }
+            write_bmp(&format!("{d}/act_card_{}.bmp", act + 1), scr).expect("write snapshot");
+        }
+        let mut g = Game::new(7, h);
+        g.banner_t = 0.0;
+        g.show_act_card();
+        g.act_card = Some((0, crate::game::ACT_CARD_FADE * 0.5));
+        save(&mut g, scr, "act_card_fading");
+        for act in 0..7 {
+            let mut g = Game::new(7, h);
+            g.banner_t = 0.0;
+            let q = &mut g.quest;
+            for (k, s) in [&mut q.stage2, &mut q.stage3, &mut q.stage4, &mut q.stage5, &mut q.stage6, &mut q.stage7].into_iter().enumerate() {
+                if k < act {
+                    *s = 3;
+                }
+            }
+            assert_eq!(g.ending_act(), act);
+            g.state = State::Victory(6.0);
+            save(&mut g, scr, &format!("ending_{}", act + 1));
+        }
+    }
     // The class select screen, then the vampire at work in the crypt.
     {
         use crate::skills::{Class, Skill};

@@ -304,6 +304,7 @@ fn main() -> Result<(), String> {
     if let Some(text) = saved.as_deref() {
         if save::apply(&mut game, text) {
             game.welcome_back();
+            game.show_act_card();
             loaded = true;
         }
     }
@@ -693,6 +694,7 @@ fn main() -> Result<(), String> {
                 game.defer_travel = true;
                 if save::apply(&mut game, &text) {
                     game.welcome_back();
+                    game.show_act_card();
                 }
                 menu = None;
             }
@@ -706,6 +708,7 @@ fn main() -> Result<(), String> {
                 game.hero_name = name;
                 game.hardcore = hardcore;
                 game.offer_guide = true;
+                game.show_act_card();
                 save::write(&game);
                 menu = None;
             }
