@@ -186,6 +186,19 @@ without errors) but not played by a human yet. Nothing is HW yet.
 | Art: sprite (v2) + 4 animations; the halo (spikes and an arching band) and darkened-gold armor painted on every frame by `tools/inquisitor_halo.py`; portrait built from the sprite (`tools/inquisitor_portrait.py`) | S | The user's design |
 | Bot: all four acts (`scripts/bot-hero.sh inquisitor`) | H | |
 
+## The Storm Warden class (2026-12-13)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Focus resource (fills standing still, drains moving in a fight); Steady after 0.5 s still: +20% damage, +1 pierce | H S | Unit tests |
+| 11 skills (`warden.rs`): Longbow Shot, Volley, Stillness, Storm Arrow, Thunder Trap, Storm Hawk, Pinning Shot, Gale Step, Stormcaller, Arrow Rain, Tempest | H S | 9 unit tests cover every active and passive |
+| Gem fletching (gems in the bow change her arrows), set STORMWATCH (4 pieces), power STORMBORN | H | Unit test: gems |
+| Online: `Quiver` in `HeroState`, protocol 3; the snapshot fuzz test runs a party with a Warden leader | H | |
+| Balance: `class_damage` 1.25; mid-pack damage in every act | H | `scripts/balance-bench.sh` |
+| Art: PixelLab sprite + 7 animations (walk, attack, sky, cast, trap, hit, death), cloak recoloured to moss green at pack time; hawk, trap, cloud; OpenAI portrait + PixelLab background; code-drawn skill icons | S | `tools/warden_art.py`, `tools/warden_tint.py` |
+| Generic `hit` / `death` animation support in `render.rs` for any hero whose art has them | S | |
+| Bot: all six acts (`scripts/bot-hero.sh warden`) | H | Not played by a human yet |
+
 ## Sets, gems and jewelers (2026-10-06)
 
 | Feature | Status | Notes |

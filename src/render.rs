@@ -969,6 +969,7 @@ impl Game {
             scr.disc(ax + (c * 6.0) as i32, ay + (s * 3.0) as i32, 3, rgb(0x404448));
             scr.pset(ax + (c * 7.0) as i32, ay + (s * 3.5) as i32, rgb(0xc8ccd0));
         }
+        self.draw_warden(scr, &to_scr);
         for j in &self.javelins {
             let (sx, sy) = to_scr(j.x, j.y);
             let (ex, ey) = iso::to_screen(j.ux * 0.7, j.uy * 0.7);
@@ -1980,6 +1981,7 @@ impl Game {
             crate::skills::Class::Reaper => "reaper",
             crate::skills::Class::Druid => "druid",
             crate::skills::Class::Inquisitor => "inquisitor_hero",
+            crate::skills::Class::Warden => "warden_hero",
             crate::skills::Class::Sorceress => "mage",
         };
         let art = self.art.char_art(sheet).0;
@@ -1991,6 +1993,7 @@ impl Game {
                 | crate::skills::Class::Reaper
                 | crate::skills::Class::Druid
                 | crate::skills::Class::Inquisitor
+                | crate::skills::Class::Warden
         );
         // Rake is a claw slash (cast pose of exactly 0.3 s).
         let claw = vampire && (self.p.cast_len - 0.3).abs() < 0.001 && art.has("attack");
@@ -2006,6 +2009,9 @@ impl Game {
             CharFrame::At("throw", self.p.dir, 1.0 - self.p.cast_t / self.p.cast_len)
         } else if self.p.cast_t > 0.0 && art.has("cast") {
             CharFrame::At("cast", self.p.dir, 1.0 - self.p.cast_t / self.p.cast_len)
+        } else if self.p.flash > 0.0 && art.has("hit") {
+            // Struck: a flinch (heroes with a hit animation).
+            CharFrame::At("hit", self.p.dir, 1.0 - self.p.flash / 0.2)
         } else if self.p.moving {
             CharFrame::Loop("walk", self.p.dir, self.p.anim_t)
         } else {
@@ -2015,6 +2021,14 @@ impl Game {
         if self.p.flash > 0.0 {
             fx.tint = rgb(0xff2020);
             fx.tint_a = 0.5;
+        }
+        if let (State::Dead(t), true) = (self.state, art.has("death")) {
+            // Heroes with a death animation fall for real, then darken.
+            let spr = CharFrame::At("death", self.p.dir, (t / 0.9).min(1.0)).pick(art);
+            fx.tint = rgb(0x400000);
+            fx.tint_a = ((t - 0.9) * 0.6).clamp(0.0, 0.6);
+            scr.blit(spr, sx, sy, fx);
+            return;
         }
         if let State::Dead(t) = self.state {
             let spr = anim.pick(art);
@@ -2458,6 +2472,10 @@ impl Game {
             // Rage: dark crimson, pulsing in the red mist.
             let (dark, hi) = if self.p.berserk_t > 0.0 && (self.tick / 6) % 2 == 0 { (rgb(0xe02010), rgb(0xffa080)) } else { (rgb(0x701010), rgb(0xd04030)) };
             globe(scr, w - 34, gy, 26, self.p.mana / self.p.max_mana, dark, hi);
+        } else if self.is_warden() {
+            // Focus: storm violet, silver-white while she is Steady.
+            let (dark, hi) = if self.steady() { (rgb(0x6a6a90), rgb(0xe8e8ff)) } else { (rgb(0x3a2a70), rgb(0x9a80e0)) };
+            globe(scr, w - 34, gy, 26, self.p.mana / self.p.max_mana, dark, hi);
         } else if self.is_inquisitor() {
             // Judgment: oxblood, burning gold in Final Judgment.
             let (dark, hi) = if self.p.judge_t > 0.0 && (self.tick / 6) % 2 == 0 { (rgb(0xc08020), rgb(0xfff0a0)) } else { (rgb(0x5a1418), rgb(0xe09040)) };
@@ -2520,6 +2538,9 @@ impl Game {
                 "RAGE"
             };
             scr.text(label, w - 34, gy - 54, rgb(0xe08060), Align::Center, 1);
+        } else if self.is_warden() {
+            scr.text(&format!("{}", self.p.mana.floor() as i32), w - 34, gy - 4, WHITE, Align::Center, 1);
+            scr.text(if self.steady() { "STEADY" } else { "FOCUS" }, w - 34, gy - 54, rgb(0xc0b0ff), Align::Center, 1);
         } else if self.is_inquisitor() {
             scr.text(&format!("{}", self.p.mana.floor() as i32), w - 34, gy - 4, WHITE, Align::Center, 1);
             scr.text(if self.p.judge_t > 0.0 { "JUDGMENT!" } else { "JUDGMENT" }, w - 34, gy - 54, rgb(0xe8b060), Align::Center, 1);
@@ -2561,6 +2582,7 @@ impl Game {
                 crate::skills::Class::Reaper => ("SCYTHE", rgb(0xa0d8ff)),
                 crate::skills::Class::Druid => ("SPORE", rgb(0x90d050)),
                 crate::skills::Class::Inquisitor => ("CENSER", rgb(0xe8b060)),
+                crate::skills::Class::Warden => ("ARROW", rgb(0xc0b0ff)),
                 crate::skills::Class::Sorceress => ("EMBER", rgb(0xff9050)),
             };
             scr.text(label, ix + 18, top + 39, col, Align::Center, 1);
@@ -2980,7 +3002,7 @@ pub(crate) fn ring(scr: &mut Screen, cx: i32, cy: i32, rx: i32, ry: i32, c: u32)
     }
 }
 
-fn line(scr: &mut Screen, x0: i32, y0: i32, x1: i32, y1: i32, c: u32) {
+pub(crate) fn line(scr: &mut Screen, x0: i32, y0: i32, x1: i32, y1: i32, c: u32) {
     let n = (x1 - x0).abs().max((y1 - y0).abs()).max(1);
     for i in 0..=n {
         scr.pset(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
@@ -3472,6 +3494,7 @@ pub fn class_sheet(c: crate::skills::Class) -> &'static str {
         Class::Reaper => "reaper",
         Class::Druid => "druid",
         Class::Inquisitor => "inquisitor_hero",
+        Class::Warden => "warden_hero",
         Class::Sorceress => "mage",
     }
 }

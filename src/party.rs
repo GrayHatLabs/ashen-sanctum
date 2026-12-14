@@ -63,6 +63,7 @@ pub struct HeroState {
     pub links: Vec<crate::inquisitor::ChainLinkFx>,
     pub whips: Vec<crate::inquisitor::Whip>,
     pub binds: Vec<crate::inquisitor::BindFx>,
+    pub qv: crate::warden::Quiver,
     /// Who the hero is talking to (a joiner reads it on their own screen).
     pub dialog: Option<crate::story::Dialog>,
     /// A trader's shelf or the jeweler's bench opened for this hero: where it stood, and whether it's the
@@ -126,6 +127,7 @@ impl HeroState {
             links: vec![],
             whips: vec![],
             binds: vec![],
+            qv: Default::default(),
             dialog: None,
             shop: None,
         }
@@ -217,6 +219,7 @@ impl Game {
         swap(&mut self.links, &mut a.links);
         swap(&mut self.whips, &mut a.whips);
         swap(&mut self.binds, &mut a.binds);
+        swap(&mut self.qv, &mut a.qv);
         swap(&mut self.dialog, &mut a.dialog);
         swap(&mut self.hero_shop, &mut a.shop);
     }
@@ -451,6 +454,7 @@ impl Game {
             self.whips.append(&mut a.whips);
             lens.push(self.binds.len());
             self.binds.append(&mut a.binds);
+            lens.extend(self.qv.merge(&mut a.qv));
             all.push(lens);
         }
         all
@@ -487,6 +491,7 @@ impl Game {
             a.links = self.links.split_off(lens[25]);
             a.whips = self.whips.split_off(lens[26]);
             a.binds = self.binds.split_off(lens[27]);
+            a.qv = self.qv.split([lens[28], lens[29], lens[30], lens[31], lens[32]]);
         }
     }
 
@@ -519,6 +524,7 @@ impl Game {
         self.links.clear();
         self.whips.clear();
         self.binds.clear();
+        self.qv.clear();
         let (x, y) = (self.p.x, self.p.y);
         for s in self.spiders.iter_mut() {
             (s.x, s.y) = (x, y);

@@ -642,6 +642,9 @@ pub struct Mob {
     pub frozen: f32,
     /// Her raven's mark: she hits it harder while this lasts.
     pub marked: f32,
+    /// The storm warden's hawk marked it: more damage from her arrows (warden.rs).
+    #[serde(default)]
+    pub hunted: f32,
     /// The berserker's Rend: bleeding (damage per second, seconds left) and sundered armor.
     pub bleed: f32,
     pub bleed_t: f32,
@@ -738,6 +741,7 @@ impl Mob {
             frost: 0.0,
             frozen: 0.0,
             marked: 0.0,
+            hunted: 0.0,
             bleed: 0.0,
             bleed_t: 0.0,
             sunder: 0.0,

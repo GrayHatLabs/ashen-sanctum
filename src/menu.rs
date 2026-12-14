@@ -47,7 +47,7 @@ pub enum MenuOut {
 }
 
 /// The classes on the create screen: (name, portrait, two lines, colour, playable, in-game sheet).
-pub(crate) const CLASSES: [(&str, &str, &str, &str, u32, bool, &str); 8] = [
+pub(crate) const CLASSES: [(&str, &str, &str, &str, u32, bool, &str); 9] = [
     ("SORCERESS", "portrait_sorceress", "FIREBALLS,", "METEORS.", 0xff9040, true, "mage"),
     ("VAMPIRE", "portrait_vampire", "BLOOD MAGIC,", "THRALLS.", 0xd04060, true, "vampire"),
     ("SKY PIRATE", "portrait_inventor", "FLINTLOCK,", "BROADSIDES.", 0xd0a050, true, "inventor"),
@@ -56,6 +56,7 @@ pub(crate) const CLASSES: [(&str, &str, &str, &str, u32, bool, &str); 8] = [
     ("REAPER", "portrait_reaper", "RUNE SCYTHE,", "SOULS.", 0x9ad8ff, true, "reaper"),
     ("DRUID", "portrait_druid", "PLAGUE AND", "SUMMONS.", 0x90d050, true, "druid"),
     ("INQUISITOR", "portrait_inquisitor", "HOLY FIRE,", "BRANDS.", 0xe0a040, true, "inquisitor_hero"),
+    ("STORM WARDEN", "portrait_warden", "LONGBOW,", "LIGHTNING.", 0xb8a8ff, true, "warden_hero"),
 ];
 
 const NAMES: [&str; 16] = [
@@ -445,6 +446,7 @@ impl Menu {
                             5 => Class::Reaper,
                             6 => Class::Druid,
                             7 => Class::Inquisitor,
+                            8 => Class::Warden,
                             _ => Class::Sorceress,
                         };
                         return Some(MenuOut::New(class, name, self.hardcore));
@@ -912,6 +914,7 @@ fn class_look(c: Class) -> (&'static str, u32) {
         Class::Reaper => ("portrait_reaper", rgb(0x9ad8ff)),
         Class::Druid => ("portrait_druid", rgb(0x90d050)),
         Class::Inquisitor => ("portrait_inquisitor", rgb(0xe0a040)),
+        Class::Warden => ("portrait_warden", rgb(0xb8a8ff)),
     }
 }
 

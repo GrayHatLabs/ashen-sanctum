@@ -712,11 +712,152 @@ pub fn skill_icon(s: crate::skills::Skill) -> Sprite {
         s if crate::reaper::is_reaper(s) => reaper_icon(s, &mut im),
         s if crate::druid::is_druid(s) => druid_icon(s, &mut im),
         s if crate::inquisitor::is_inquisitor(s) => inquisitor_icon(s, &mut im),
+        s if crate::warden::is_warden(s) => warden_icon(s, &mut im),
         _ => vampire_icon(s, &mut im),
     }
     im.ax = 0;
     im.ay = 0;
     im
+}
+
+/// The storm warden's icons: yew, copper and storm violet on a slate sky.
+fn warden_icon(s: crate::skills::Skill, im: &mut Sprite) {
+    use crate::skills::Skill;
+    im.fill(0, 0, 24, 24, rgb(0x14141c));
+    for k in 0..24 {
+        im.set(k, 23, rgb(0x2a2a40));
+        im.set(23, k, rgb(0x2a2a40));
+    }
+    let wood = rgb(0x6a4a2c);
+    let copper = rgb(0xc07a40);
+    let steel = rgb(0xd0d4d8);
+    let bolt = rgb(0xd8c8ff);
+    let violet = rgb(0x8060d0);
+    let line = |im: &mut Sprite, x0: i32, y0: i32, x1: i32, y1: i32, c: u32| {
+        let n = (x1 - x0).abs().max((y1 - y0).abs()).max(1);
+        for t in 0..=n {
+            im.set(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n, c);
+        }
+    };
+    // An arrow from tail (x0, y0) to head (x1, y1).
+    let arrow = |im: &mut Sprite, x0: i32, y0: i32, x1: i32, y1: i32, shaft: u32| {
+        line(im, x0, y0, x1, y1, shaft);
+        im.set(x1, y1, steel);
+        im.set(x1 - (x1 - x0).signum(), y1, steel);
+        im.set(x1, y1 - (y1 - y0).signum(), steel);
+        im.set(x0, y0 + 1, rgb(0x303030));
+        im.set(x0 + 1, y0, rgb(0x303030));
+    };
+    // A jagged bolt down from (x, y0) to y1.
+    let zig = |im: &mut Sprite, x: i32, y0: i32, y1: i32| {
+        let mut cx = x;
+        for y in y0..=y1 {
+            if y % 3 == 0 {
+                cx += if (y / 3) % 2 == 0 { 1 } else { -1 };
+            }
+            im.set(cx, y, bolt);
+            im.set(cx + 1, y, violet);
+        }
+    };
+    // A longbow arc on the left side.
+    let bow = |im: &mut Sprite| {
+        for y in 2..22 {
+            let dy = (y as f32 - 12.0) / 10.0;
+            let x = (4.0 + (1.0 - dy * dy) * 4.0) as i32;
+            im.set(x, y, wood);
+            if y % 4 == 0 {
+                im.set(x + 1, y, copper);
+            }
+        }
+        line(im, 4, 2, 4, 21, rgb(0xa0a0a0));
+    };
+    match s {
+        Skill::LongbowShot => {
+            bow(im);
+            arrow(im, 4, 12, 20, 12, wood);
+        }
+        Skill::Volley => {
+            for (y1, x1) in [(4, 19), (8, 20), (12, 21), (16, 20), (20, 19)] {
+                arrow(im, 4, 12, x1, y1, wood);
+            }
+        }
+        Skill::Stillness => {
+            // Planted boots and a ring.
+            for k in 0..20 {
+                let a = k as f32 / 20.0 * std::f32::consts::TAU;
+                im.set(12 + (a.cos() * 9.0) as i32, 17 + (a.sin() * 3.5) as i32, rgb(0x8a9a60));
+            }
+            im.fill(8, 9, 3, 8, rgb(0x5a3a22));
+            im.fill(13, 9, 3, 8, rgb(0x5a3a22));
+            im.fill(7, 16, 5, 2, rgb(0x3a2414));
+            im.fill(12, 16, 5, 2, rgb(0x3a2414));
+            im.fill(7, 4, 10, 5, rgb(0x4a5a30));
+        }
+        Skill::StormArrow => {
+            arrow(im, 3, 20, 19, 4, copper);
+            zig(im, 18, 4, 14);
+            zig(im, 12, 8, 20);
+        }
+        Skill::ThunderTrap => {
+            im.ellipse(12.0, 15.0, 8.0, 4.0, rgb(0x3a3430));
+            im.ellipse(12.0, 15.0, 5.0, 2.5, copper);
+            im.ellipse(12.0, 14.0, 2.0, 2.0, rgb(0xb080ff));
+            for x in [5, 9, 15, 19] {
+                line(im, x, 12, x + if x < 12 { 1 } else { -1 }, 9, steel);
+            }
+            zig(im, 12, 1, 11);
+        }
+        Skill::StormHawk => {
+            // Wings spread, seen from below.
+            for x in 2..22 {
+                let dx = (x as f32 - 11.5).abs();
+                let top = (6.0 + dx * 0.35) as i32;
+                for y in top..top + 3 + ((11.0 - dx) / 4.0) as i32 {
+                    im.set(x, y, if (x + y) % 3 == 0 { rgb(0xe0d0a0) } else { rgb(0x7a5a34) });
+                }
+            }
+            im.fill(10, 6, 4, 11, rgb(0x5a4028));
+            im.fill(9, 16, 6, 4, rgb(0x6a4a30));
+            im.set(11, 5, rgb(0xe8c040));
+            im.set(12, 5, rgb(0xe8c040));
+        }
+        Skill::PinningShot => {
+            arrow(im, 2, 12, 21, 12, rgb(0x4a3a2a));
+            line(im, 20, 13, 20, 21, rgb(0x707070));
+            im.fill(14, 8, 3, 9, rgb(0x5a2a2a));
+            im.set(21, 11, steel);
+            im.set(21, 13, steel);
+        }
+        Skill::GaleStep => {
+            for (k, y) in [6, 11, 16].into_iter().enumerate() {
+                for x in 3..(19 - k as i32 * 2) {
+                    im.set(x, y + ((x as f32 * 0.6).sin() * 1.5) as i32, if x % 4 == 0 { rgb(0xffffff) } else { rgb(0x90a0b0) });
+                }
+            }
+            im.fill(17, 15, 4, 6, rgb(0x3a2414));
+        }
+        Skill::Stormcaller => {
+            im.ellipse(12.0, 5.0, 9.0, 4.0, rgb(0x303040));
+            im.ellipse(8.0, 6.0, 5.0, 3.0, rgb(0x404058));
+            zig(im, 11, 8, 21);
+            arrow(im, 3, 21, 9, 15, wood);
+        }
+        Skill::ArrowRain => {
+            for (x, y) in [(4, 3), (9, 6), (14, 2), (19, 5), (6, 12), (12, 10), (17, 13)] {
+                line(im, x, y, x, y + 6, wood);
+                im.set(x, y + 7, steel);
+            }
+            im.fill(2, 20, 20, 2, rgb(0x3a3020));
+        }
+        Skill::Tempest => {
+            im.ellipse(12.0, 5.0, 10.0, 4.5, rgb(0x2a2a3a));
+            im.ellipse(12.0, 4.0, 6.0, 3.0, rgb(0x46466a));
+            zig(im, 5, 8, 20);
+            zig(im, 12, 8, 22);
+            zig(im, 18, 8, 19);
+        }
+        _ => {}
+    }
 }
 
 /// The valkyrie's icons: steel and glacier blue on midnight, no red.

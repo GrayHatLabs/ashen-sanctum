@@ -168,7 +168,7 @@ pub fn stat_text(s: Stat, v: i32) -> String {
 }
 
 /// Ancient powers: (name, what it does, the hero it's for, or None for anyone). Bit i of Stat::Power.
-pub const POWERS: [(&str, &str, Option<crate::skills::Class>); 16] = [
+pub const POWERS: [(&str, &str, Option<crate::skills::Class>); 17] = [
     ("EMBERSTORM", "SLAIN FOES BURST, SCORCHING THOSE AROUND THEM", None),
     ("BLOODTHIRST", "4% OF YOUR DAMAGE HEALS YOU", None),
     ("ASHWALKER", "+20% FASTER RUN/WALK", None),
@@ -185,6 +185,7 @@ pub const POWERS: [(&str, &str, Option<crate::skills::Class>); 16] = [
     ("SOUL HARVEST", "CARRY FIVE MORE SOULS", Some(crate::skills::Class::Reaper)),
     ("COLOSSI", "YOUR CREATURES HAVE HALF AGAIN AS MUCH LIFE AND DAMAGE", Some(crate::skills::Class::Druid)),
     ("CHAINED JUDGMENT", "THE WHIP'S CRACK STRIKES A SECOND FOE", Some(crate::skills::Class::Inquisitor)),
+    ("STORMBORN", "EVERY FIFTH ARROW THAT LANDS CALLS DOWN LIGHTNING", Some(crate::skills::Class::Warden)),
 ];
 
 pub const P_EMBERSTORM: usize = 0;
@@ -203,6 +204,7 @@ pub const P_UNDYING: usize = 12;
 pub const P_HARVEST: usize = 13;
 pub const P_COLOSSI: usize = 14;
 pub const P_CHAINED: usize = 15;
+pub const P_STORMBORN: usize = 16;
 
 /// An ancient item for this hero: one of the uniques, its stats 25-50% stronger, plus an ancient power (one
 /// anyone can use, or the hero's own).
@@ -616,6 +618,18 @@ pub static SETS: &[SetDef] = &[
             sp("THORNMOTHER VINE", "sash", &[(Stat::Armor, 3), (Stat::Hunger, 35)]),
         ],
         bonus: &[(2, &[(Stat::LifeRegen, 3)]), (3, &[(Stat::Mana, 40), (Stat::Fire, 20)]), (4, &[(Stat::Skills, 1), (Stat::Life, 40)])],
+    },
+    SetDef {
+        name: "STORMWATCH",
+        hero: Some("STORM WARDEN"),
+        req: 18,
+        pieces: &[
+            sp("STORMWATCH HOOD", "hood", &[(Stat::Armor, 8), (Stat::ManaRegen, 25)]),
+            sp("STORMWATCH CLOAK", "leather", &[(Stat::Armor, 16), (Stat::Life, 30)]),
+            sp("STORMWATCH BRACERS", "gauntlets", &[(Stat::Armor, 6), (Stat::Cast, 12)]),
+            sp("STORMWATCH STRIDERS", "cboots", &[(Stat::Armor, 4), (Stat::Move, 12)]),
+        ],
+        bonus: &[(2, &[(Stat::ManaRegen, 30)]), (3, &[(Stat::Fire, 25), (Stat::Cast, 10)]), (4, &[(Stat::Skills, 1), (Stat::Life, 45)])],
     },
     // ---- shared sets ----
     SetDef {

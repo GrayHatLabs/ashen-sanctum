@@ -37,6 +37,8 @@ Project rules and reference. Read this before every major change.
 - `inventor.rs`: the Inventor class (docs/INVENTOR_CLASS.md). Heat is `p.mana` upside down (capacity left).
 - `vampire.rs`: the Vampire class (docs/VAMPIRE_CLASS.md). Each class has its own 11-skill tree
   (`Class::tree()`); `Game::taken()` and `Game::drain()` handle fire vs blood damage.
+- `warden.rs`: the Storm Warden class (docs/WARDEN_CLASS.md), the bow hero. Focus is `p.mana`; Steady after
+  standing still (`p.still_t`); her arrows, traps, hawk and bolts live in `Game::qv` (`Quiver`, in `HeroState`).
 - `skills.rs`: skill points, ranks, slots, Inferno / Fire Nova / Warmth, the skill tree screen. Plan for
   the remaining skills: `docs/SKILLS_PLAN.md` (all 3 steps done: 11 skills).
 - `items.rs`: equipment (bases, affixes, uniques, rarity rolls, bag + worn gear, `Bonus` totals).

@@ -31,6 +31,7 @@ mod breakables;
 mod reaper;
 mod druid;
 mod inquisitor;
+mod warden;
 mod valkyrie;
 mod vampire;
 mod snapshot;
@@ -321,6 +322,8 @@ fn main() -> Result<(), String> {
         Some(skills::Class::Druid)
     } else if args.iter().any(|a| a == "--inquisitor") {
         Some(skills::Class::Inquisitor)
+    } else if args.iter().any(|a| a == "--warden") {
+        Some(skills::Class::Warden)
     } else if args.iter().any(|a| a == "--sorceress") {
         Some(skills::Class::Sorceress)
     } else {

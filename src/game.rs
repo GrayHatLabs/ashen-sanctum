@@ -413,6 +413,15 @@ pub struct Player {
     pub suit_t: f32,
     pub tesla_t: f32,
     pub tesla_dps: f32,
+    // ---- the storm warden (warden.rs) ----
+    /// Seconds she has stood still (Steady at warden::STEADY_TIME).
+    pub still_t: f32,
+    /// The Tempest: time left, damage per bolt, time to the next bolt.
+    pub tempest_t: f32,
+    pub tempest_dmg: f32,
+    pub tempest_tick: f32,
+    /// Arrows landed (the Stormborn power counts every fifth).
+    pub arrows_landed: u32,
 }
 
 impl Player {
@@ -510,6 +519,11 @@ impl Player {
             suit_t: 0.0,
             tesla_t: 0.0,
             tesla_dps: 0.0,
+            still_t: 0.0,
+            tempest_t: 0.0,
+            tempest_dmg: 0.0,
+            tempest_tick: 0.0,
+            arrows_landed: 0,
         }
     }
 
@@ -778,6 +792,8 @@ pub struct Game {
     pub(crate) links: Vec<crate::inquisitor::ChainLinkFx>,
     /// Her whips in flight, and her strike combo (forehand, backhand, overhead) with its timer.
     pub(crate) whips: Vec<crate::inquisitor::Whip>,
+    /// The storm warden's arrows, traps, lightning, hawk and rain (warden.rs).
+    pub(crate) qv: crate::warden::Quiver,
     pub(crate) whip_combo: u8,
     pub(crate) whip_combo_t: f32,
     /// Act 5 (tides.rs): the tide's clock and depth, ink in your eyes, the Angler's dark, and a pull
@@ -968,6 +984,7 @@ impl Game {
             hazards: vec![],
             links: vec![],
             whips: vec![],
+            qv: Default::default(),
             whip_combo: 0,
             whip_combo_t: 0.0,
             tide_t: 0.0,
@@ -1309,6 +1326,7 @@ impl Game {
                 5 => crate::skills::Class::Reaper,
                 6 => crate::skills::Class::Druid,
                 7 => crate::skills::Class::Inquisitor,
+                8 => crate::skills::Class::Warden,
                 _ => crate::skills::Class::Sorceress,
             };
             self.set_class(class);
@@ -1518,6 +1536,8 @@ impl Game {
         self.glasses.clear();
         self.links.clear();
         self.whips.clear();
+        self.qv.clear();
+        self.p.tempest_t = 0.0;
         self.binds.clear();
         self.p.judge_t = 0.0;
         self.p.rune_prey = None;
@@ -2151,6 +2171,7 @@ impl Game {
         self.update_reaper();
         self.update_druid();
         self.update_inquisitor();
+        self.update_warden();
     }
 
     /// Mouse position in world coordinates.
@@ -3114,8 +3135,8 @@ impl Game {
         let base_regen = if p.skills.class == crate::skills::Class::Inventor {
             // Cooling (gear "mana regeneration" cools faster too).
             crate::inventor::COOLING * crate::inventor::tinker_cool(p.skills.rank(crate::skills::Skill::Tinkerer))
-        } else if matches!(p.skills.class, crate::skills::Class::Valkyrie | crate::skills::Class::Berserker | crate::skills::Class::Reaper | crate::skills::Class::Inquisitor) {
-            // Valor, rage and judgment don't regenerate: they fight for it.
+        } else if matches!(p.skills.class, crate::skills::Class::Valkyrie | crate::skills::Class::Berserker | crate::skills::Class::Reaper | crate::skills::Class::Inquisitor | crate::skills::Class::Warden) {
+            // Valor, rage and judgment don't regenerate: they fight for it. (Focus comes back as she stands still: warden.rs.)
             0.0
         } else {
             2.2 * p.skills.regen_mult()
@@ -3797,7 +3818,7 @@ impl Game {
             crate::skills::Class::Vampire => crate::vampire::blood_taken(kind),
             crate::skills::Class::Inventor => 1.0,
             crate::skills::Class::Valkyrie => crate::valkyrie::frost_taken(kind),
-            crate::skills::Class::Berserker | crate::skills::Class::Reaper | crate::skills::Class::Druid | crate::skills::Class::Inquisitor => 1.0,
+            crate::skills::Class::Berserker | crate::skills::Class::Reaper | crate::skills::Class::Druid | crate::skills::Class::Inquisitor | crate::skills::Class::Warden => 1.0,
             crate::skills::Class::Sorceress => crate::mobs::fire_taken(kind),
         }
     }

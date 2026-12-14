@@ -357,11 +357,12 @@ mod tests {
 
     #[test]
     fn mangled_snapshots_never_crash_a_joiner() {
-        // A host where every class is fighting, so a snapshot carries every kind of missile, summon and effect.
+        // A host where (nearly) every class is fighting, so a snapshot carries every kind of missile, summon and
+        // effect. A party is at most 8 heroes, so with nine classes the Sorceress (plain fireballs) sits this out.
         let mut host = Game::new(7, crate::gfx::SH_WIDE);
-        host.set_class(crate::skills::Class::Sorceress);
+        host.set_class(crate::skills::Class::Warden);
         host.debug_goto(LevelId::Area(0, 1));
-        for c in crate::skills::ALL_CLASSES.iter().copied().skip(1) {
+        for c in crate::skills::ALL_CLASSES.iter().copied().filter(|c| !matches!(c, crate::skills::Class::Sorceress | crate::skills::Class::Warden)) {
             let k = host.add_ally(c, "ALLY");
             host.as_hero(k, |g| {
                 g.act_gear(3);

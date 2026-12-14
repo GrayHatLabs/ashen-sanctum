@@ -107,6 +107,18 @@ pub enum Skill {
     ChainLinks,
     Purification,
     FinalJudgment,
+    // ---- the Storm Warden ----
+    LongbowShot,
+    Volley,
+    Stillness,
+    StormArrow,
+    ThunderTrap,
+    StormHawk,
+    PinningShot,
+    GaleStep,
+    Stormcaller,
+    ArrowRain,
+    Tempest,
 }
 
 /// Each hero's damage, evened out by the balance benchmark (scripts/balance-bench.sh, 2026-10-07): the
@@ -118,6 +130,7 @@ pub fn class_damage(c: Class) -> f32 {
         Class::Valkyrie => 1.3,
         Class::Berserker => 1.35,
         Class::Sorceress => 0.9,
+        Class::Warden => 1.25,
         _ => 1.0,
     }
 }
@@ -133,10 +146,11 @@ pub enum Class {
     Reaper,
     Druid,
     Inquisitor,
+    Warden,
 }
 
-pub const ALL_CLASSES: [Class; 8] =
-    [Class::Sorceress, Class::Vampire, Class::Inventor, Class::Valkyrie, Class::Berserker, Class::Reaper, Class::Druid, Class::Inquisitor];
+pub const ALL_CLASSES: [Class; 9] =
+    [Class::Sorceress, Class::Vampire, Class::Inventor, Class::Valkyrie, Class::Berserker, Class::Reaper, Class::Druid, Class::Inquisitor, Class::Warden];
 
 impl Class {
     pub fn name(self) -> &'static str {
@@ -149,6 +163,7 @@ impl Class {
             Class::Reaper => "REAPER",
             Class::Druid => "DRUID",
             Class::Inquisitor => "INQUISITOR",
+            Class::Warden => "STORM WARDEN",
         }
     }
     pub fn key(self) -> &'static str {
@@ -161,6 +176,7 @@ impl Class {
             Class::Reaper => "reaper",
             Class::Druid => "druid",
             Class::Inquisitor => "inquisitor",
+            Class::Warden => "warden",
         }
     }
     /// The skill you start with (rank 1, never refunded).
@@ -174,6 +190,7 @@ impl Class {
             Class::Reaper => Skill::ReapingScythe,
             Class::Druid => Skill::SporeCloud,
             Class::Inquisitor => Skill::CenserStrike,
+            Class::Warden => Skill::LongbowShot,
         }
     }
     pub fn tree(self) -> &'static [Skill] {
@@ -186,6 +203,7 @@ impl Class {
             Class::Reaper => &REAPER,
             Class::Druid => &DRUID,
             Class::Inquisitor => &INQUISITOR,
+            Class::Warden => &WARDEN,
         }
     }
 }
@@ -303,8 +321,22 @@ pub const INQUISITOR: [Skill; 11] = [
     Skill::FinalJudgment,
 ];
 
+pub const WARDEN: [Skill; 11] = [
+    Skill::LongbowShot,
+    Skill::Volley,
+    Skill::Stillness,
+    Skill::StormArrow,
+    Skill::ThunderTrap,
+    Skill::StormHawk,
+    Skill::PinningShot,
+    Skill::GaleStep,
+    Skill::Stormcaller,
+    Skill::ArrowRain,
+    Skill::Tempest,
+];
+
 /// Every skill of every class (save files, rank arrays).
-pub const ALL: [Skill; 89] = [
+pub const ALL: [Skill; 100] = [
     Skill::Fireball,
     Skill::Inferno,
     Skill::Warmth,
@@ -394,6 +426,17 @@ pub const ALL: [Skill; 89] = [
     Skill::ChainLinks,
     Skill::Purification,
     Skill::FinalJudgment,
+    Skill::LongbowShot,
+    Skill::Volley,
+    Skill::Stillness,
+    Skill::StormArrow,
+    Skill::ThunderTrap,
+    Skill::StormHawk,
+    Skill::PinningShot,
+    Skill::GaleStep,
+    Skill::Stormcaller,
+    Skill::ArrowRain,
+    Skill::Tempest,
 ];
 /// Character level needed for each tree row.
 pub const TIER_LEVELS: [u32; 4] = [1, 6, 12, 18];
@@ -501,6 +544,17 @@ pub fn def(s: Skill) -> Def {
         Skill::ChainLinks => Def { name: "CHAIN LINKS", key: "chainlinks", level: 12, prereq: Some(Skill::IronHalo), passive: true, cell: (2, 2) },
         Skill::Purification => Def { name: "PURIFICATION", key: "purification", level: 18, prereq: Some(Skill::CenserSweep), passive: false, cell: (3, 0) },
         Skill::FinalJudgment => Def { name: "FINAL JUDGMENT", key: "finaljudgment", level: 18, prereq: Some(Skill::BindingChains), passive: false, cell: (3, 1) },
+        Skill::LongbowShot => Def { name: "LONGBOW SHOT", key: "longbowshot", level: 1, prereq: None, passive: false, cell: (0, 0) },
+        Skill::Volley => Def { name: "VOLLEY", key: "volley", level: 1, prereq: None, passive: false, cell: (0, 1) },
+        Skill::Stillness => Def { name: "STILLNESS", key: "stillness", level: 1, prereq: None, passive: true, cell: (0, 2) },
+        Skill::StormArrow => Def { name: "STORM ARROW", key: "stormarrow", level: 6, prereq: Some(Skill::LongbowShot), passive: false, cell: (1, 0) },
+        Skill::ThunderTrap => Def { name: "THUNDER TRAP", key: "thundertrap", level: 6, prereq: Some(Skill::Volley), passive: false, cell: (1, 1) },
+        Skill::StormHawk => Def { name: "STORM HAWK", key: "stormhawk", level: 6, prereq: Some(Skill::Stillness), passive: false, cell: (1, 2) },
+        Skill::PinningShot => Def { name: "PINNING SHOT", key: "pinningshot", level: 12, prereq: Some(Skill::StormArrow), passive: false, cell: (2, 0) },
+        Skill::GaleStep => Def { name: "GALE STEP", key: "galestep", level: 12, prereq: Some(Skill::ThunderTrap), passive: false, cell: (2, 1) },
+        Skill::Stormcaller => Def { name: "STORMCALLER", key: "stormcaller", level: 12, prereq: Some(Skill::StormHawk), passive: true, cell: (2, 2) },
+        Skill::ArrowRain => Def { name: "ARROW RAIN", key: "arrowrain", level: 18, prereq: Some(Skill::PinningShot), passive: false, cell: (3, 0) },
+        Skill::Tempest => Def { name: "TEMPEST", key: "tempest", level: 18, prereq: Some(Skill::GaleStep), passive: false, cell: (3, 1) },
     }
 }
 
@@ -640,6 +694,7 @@ impl Skills {
             Some("reaper") => Class::Reaper,
             Some("druid") => Class::Druid,
             Some("inquisitor") => Class::Inquisitor,
+            Some("warden") => Class::Warden,
             _ => Class::Sorceress,
         };
         let first = class.first_skill();
@@ -795,6 +850,7 @@ pub fn mana_cost(s: Skill, r: u8) -> f32 {
         s if crate::reaper::is_reaper(s) => crate::reaper::mana_cost(s, r),
         s if crate::druid::is_druid(s) => crate::druid::mana_cost(s, r),
         s if crate::inquisitor::is_inquisitor(s) => crate::inquisitor::mana_cost(s, r),
+        s if crate::warden::is_warden(s) => crate::warden::mana_cost(s, r),
         _ => crate::vampire::mana_cost(s, r),
     }
 }
@@ -811,6 +867,7 @@ pub fn cooldown_of(s: Skill) -> f32 {
         s if crate::reaper::is_reaper(s) => crate::reaper::cooldown_of(s),
         s if crate::druid::is_druid(s) => crate::druid::cooldown_of(s),
         s if crate::inquisitor::is_inquisitor(s) => crate::inquisitor::cooldown_of(s),
+        s if crate::warden::is_warden(s) => crate::warden::cooldown_of(s),
         _ => 0.0,
     }
 }
@@ -837,6 +894,9 @@ pub fn describe(s: Skill, r: u8, power: f32, sk: &Skills) -> Vec<String> {
     }
     if crate::inquisitor::is_inquisitor(s) {
         return crate::inquisitor::describe(s, r, power, sk);
+    }
+    if crate::warden::is_warden(s) {
+        return crate::warden::describe(s, r, power, sk);
     }
     let wall_rank = sk.rank(Skill::FireWall);
     let power = power * if s == Skill::Mastery { 1.0 } else { sk.fire_mult() };
@@ -1034,6 +1094,8 @@ impl Game {
                     self.spore_puff(tx, ty);
                 } else if self.p.skills.class == Class::Inquisitor {
                     self.censer_strike(tx, ty);
+                } else if self.p.skills.class == Class::Warden {
+                    self.longbow_shot(tx, ty);
                 } else if self.p.skills.class == Class::Vampire {
                     self.bite(tx, ty);
                 } else {
@@ -1045,6 +1107,13 @@ impl Game {
         if crate::inventor::is_inventor(s) {
             self.p.throwing = matches!(s, Skill::ClockBomb | Skill::Turret | Skill::Spider | Skill::TeslaField);
             self.cast_inventor(s, tx, ty, r);
+            if phoenix {
+                self.p.mana = mana_before;
+            }
+            return true;
+        }
+        if crate::warden::is_warden(s) {
+            self.cast_warden(s, tx, ty, r);
             if phoenix {
                 self.p.mana = mana_before;
             }
@@ -1789,6 +1858,7 @@ impl Game {
             Class::Reaper => "THE LEDGER",
             Class::Druid => "ROT AND BLOOM",
             Class::Inquisitor => "JUDGMENT",
+            Class::Warden => "THE STORMWATCH",
             Class::Sorceress => "FIRE SKILLS",
         };
         scr.text(title, x0 + 10, y0 + 8, rgb(0xffd080), Align::Left, 1);

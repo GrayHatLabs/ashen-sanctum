@@ -1133,6 +1133,92 @@ fn staged(d: &str, h: i32, scr: &mut Screen) {
         save(&mut g, scr, "inquisitor_tree");
         g.tree = None;
     }
+    // The Storm Warden: arrows, a volley, storm arrows chaining, a trap, her hawk, the rain, the Tempest.
+    {
+        use crate::skills::{Class, Skill};
+        let mut g = Game::new(7, h);
+        g.set_class(Class::Warden);
+        g.p.clvl = 18;
+        for s in crate::skills::WARDEN {
+            g.p.skills.rank[s as usize] = 3;
+        }
+        g.p.base_hp = 9000.0;
+        g.p.recalc();
+        g.p.hp = 9000.0;
+        g.p.skills.primary = Skill::LongbowShot;
+        g.p.skills.secondary = Skill::StormArrow;
+        g.debug_goto(LevelId::Dungeon(0, 0));
+        g.banner_t = 0.0;
+        idle(&mut g, 100);
+        let target = g.bot_target().map(|t| (t.0, t.1)).unwrap_or((g.p.x + 3.0, g.p.y));
+        g.debug_place_near(target.0, target.1, 5.0);
+        idle(&mut g, 40);
+        let cast = |g: &mut Game, s: Skill, x: f32, y: f32| {
+            g.p.mana = g.p.max_mana;
+            g.p.cast_cd = 0.0;
+            g.p.skills.cooldown = [0.0; crate::skills::ALL.len()];
+            g.cast_skill(s, x, y);
+        };
+        let tgt = |g: &Game, d: (f32, f32)| g.bot_target().map(|t| (t.0, t.1)).unwrap_or(d);
+        let t = tgt(&g, target);
+        cast(&mut g, Skill::StormHawk, t.0, t.1);
+        idle(&mut g, 2);
+        cast(&mut g, Skill::LongbowShot, t.0, t.1);
+        idle(&mut g, 5);
+        save(&mut g, scr, "warden_shot");
+        let t = tgt(&g, t);
+        cast(&mut g, Skill::Volley, t.0, t.1);
+        idle(&mut g, 4);
+        save(&mut g, scr, "warden_volley");
+        idle(&mut g, 10);
+        let t = tgt(&g, t);
+        cast(&mut g, Skill::StormArrow, t.0, t.1);
+        for _ in 0..16 {
+            idle(&mut g, 1);
+            if !g.qv.zaps.is_empty() {
+                break;
+            }
+        }
+        save(&mut g, scr, "warden_storm_arrow");
+        let t = tgt(&g, t);
+        cast(&mut g, Skill::ThunderTrap, t.0, t.1);
+        idle(&mut g, 3);
+        save(&mut g, scr, "warden_trap");
+        idle(&mut g, 30);
+        // Rain needs open sky in sight: fall back to a spot beside her if the foe is behind a wall.
+        let mut t = tgt(&g, t);
+        if !g.d.los(g.p.x, g.p.y, t.0, t.1) {
+            t = [(2.0, 0.0), (-2.0, 0.0), (0.0, 2.0), (0.0, -2.0)]
+                .iter()
+                .map(|o| (g.p.x + o.0, g.p.y + o.1))
+                .find(|o| g.d.los(g.p.x, g.p.y, o.0, o.1))
+                .unwrap_or((g.p.x, g.p.y));
+        }
+        cast(&mut g, Skill::ArrowRain, t.0, t.1);
+        idle(&mut g, 20);
+        save(&mut g, scr, "warden_rain");
+        let (px, py) = (g.p.x, g.p.y);
+        cast(&mut g, Skill::Tempest, px, py);
+        for _ in 0..40 {
+            idle(&mut g, 1);
+            if g.qv.zaps.iter().any(|z| z.sky) {
+                break;
+            }
+        }
+        save(&mut g, scr, "warden_tempest");
+        g.p.tempest_t = 0.0;
+        // Walking toward the camera.
+        for _ in 0..14 {
+            g.update(&Input { move_y: 1.0, ..Input::default() });
+            g.sfx.clear();
+        }
+        save(&mut g, scr, "warden_walk");
+        g.p.skills.points = 2;
+        g.message = None;
+        g.update(&Input { skills: true, ..Input::default() });
+        save(&mut g, scr, "warden_tree");
+        g.tree = None;
+    }
     // The Reaper: the scythe and its runes, souls, chains, the hourglass, the open Ledger.
     {
         use crate::skills::{Class, Skill};
